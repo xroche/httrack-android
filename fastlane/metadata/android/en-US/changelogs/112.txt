@@ -1,0 +1,6 @@
+HTTrack 3.52.0: the copy now follows feeds and playlists.
+
+• It follows the links in RSS and Atom feeds, and in m3u and HLS playlists
+• A host whose DNS does not answer no longer holds up the other downloads
+• A file name that is too long is made shorter, and the copy goes on
+• Several security fixes for hostile pages and servers

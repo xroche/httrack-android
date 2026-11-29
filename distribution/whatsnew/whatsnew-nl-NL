@@ -1,6 +1,6 @@
-HTTrack 3.51.0: de kopie volgt uw aanmelding in de browser.
+HTTrack 3.52.0: de kopie volgt nu feeds en afspeellijsten.
 
-• Ze begint waar de aanmelding eindigde en bewaart cookies van de andere sites die ze doorliep
-• Het lezen van een map blokkeert de bestandskiezer niet meer
-• Een naam en wachtwoord in een https-adres gaan niet meer onversleuteld mee
-• Gewone http kan een cookie met Secure niet meer wijzigen
+• Ze volgt de links in RSS- en Atom-feeds en in m3u- en HLS-afspeellijsten
+• Een host waarvan de DNS niet antwoordt, houdt de andere downloads niet meer op
+• Een te lange bestandsnaam wordt ingekort, en de kopie gaat door
+• Diverse beveiligingsoplossingen tegen vijandige pagina's en servers

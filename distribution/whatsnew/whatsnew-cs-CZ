@@ -1,6 +1,6 @@
-HTTrack 3.51.0: kopie navazuje na vaše přihlášení v prohlížeči.
+HTTrack 3.52.0: kopie nyní sleduje kanály a seznamy skladeb.
 
-• Začne tam, kde přihlášení skončilo, a uchová cookies z dalších webů, přes které prošlo
-• Čtení složky už neblokuje výběr souborů
-• Jméno a heslo zapsané v adrese https se už neposílají v otevřené podobě
-• Obyčejné http už nemůže změnit cookie s příznakem Secure
+• Sleduje odkazy v kanálech RSS a Atom a v seznamech m3u a HLS
+• Hostitel, jehož DNS neodpovídá, už nezdržuje ostatní stahování
+• Příliš dlouhý název souboru se zkrátí a kopie pokračuje
+• Několik bezpečnostních oprav proti nepřátelským stránkám a serverům

@@ -1,6 +1,6 @@
-HTTrack 3.51.0: koopia järgib sinu sisselogimist brauseris.
+HTTrack 3.52.0: koopia järgib nüüd vooge ja esitusloendeid.
 
-• See algab sealt, kus sisselogimine lõppes, ja hoiab küpsiseid teistelt saitidelt, mille kaudu see läks
-• Kausta lugemine ei blokeeri enam failivalijat
-• https-aadressi kirjutatud nime ja parooli ei saadeta enam avatud kujul
-• Lihtne http ei saa enam muuta Secure märgisega küpsist
+• See järgib RSS- ja Atom-voogude ning m3u- ja HLS-esitusloendite linke
+• Host, mille DNS ei vasta, ei pidurda enam teisi allalaadimisi
+• Liiga pikk failinimi lühendatakse ja koopia jätkub
+• Mitu turvaparandust vaenulike lehtede ja serverite vastu

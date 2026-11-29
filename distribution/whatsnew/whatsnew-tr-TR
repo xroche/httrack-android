@@ -1,6 +1,6 @@
-HTTrack 3.51.0: kopyalama, tarayıcıda açılan oturumu izler.
+HTTrack 3.52.0: kopyalama artık beslemeleri ve çalma listelerini izliyor.
 
-• Oturum açmanın bittiği yerden başlar ve geçtiği diğer sitelerden çerezleri saklar
-• Bir klasörün okunması artık dosya seçiciyi kilitlemiyor
-• https adresine yazılan ad ve şifre artık açık metin olarak gönderilmiyor
-• Düz http artık Secure işaretli bir çerezi değiştiremiyor
+• RSS ve Atom beslemelerindeki, m3u ve HLS listelerindeki bağlantıları izler
+• DNS'i yanıt vermeyen bir sunucu artık diğer indirmeleri bekletmiyor
+• Çok uzun bir dosya adı kısaltılır ve kopyalama sürer
+• Kötü niyetli sayfalara ve sunuculara karşı birkaç güvenlik düzeltmesi

@@ -1,6 +1,6 @@
-HTTrack 3.51.0: kopien følger dit login i browseren.
+HTTrack 3.52.0: kopien følger nu feeds og playlister.
 
-• Den starter, hvor loginet sluttede, og beholder cookies fra de andre websteder, den gik igennem
-• Læsningen af en mappe blokerer ikke længere filvælgeren
-• Navn og adgangskode skrevet i en https-adresse sendes ikke længere i klartekst
-• Almindelig http kan ikke længere ændre en cookie med Secure
+• Den følger linkene i RSS- og Atom-feeds og i m3u- og HLS-playlister
+• En vært, hvis DNS ikke svarer, holder ikke længere de andre downloads tilbage
+• Et for langt filnavn bliver forkortet, og kopien fortsætter
+• Flere sikkerhedsrettelser mod fjendtlige sider og servere

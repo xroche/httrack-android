@@ -1,6 +1,6 @@
-HTTrack 3.51.0: kopia podąża za logowaniem w przeglądarce.
+HTTrack 3.52.0: kopia podąża teraz za kanałami i playlistami.
 
-• Zaczyna tam, gdzie zakończyło się logowanie, i zachowuje pliki cookie z innych witryn, przez które przeszła
-• Czytanie folderu już nie blokuje wyboru plików
-• Nazwa i hasło wpisane w adresie https nie są już wysyłane jawnym tekstem
-• Zwykłe http już nie może zmienić pliku cookie z Secure
+• Podąża za linkami w kanałach RSS i Atom oraz w playlistach m3u i HLS
+• Host, którego DNS nie odpowiada, już nie wstrzymuje innych pobrań
+• Zbyt długa nazwa pliku jest skracana, a kopia trwa dalej
+• Kilka poprawek bezpieczeństwa przeciw wrogim stronom i serwerom

@@ -1,6 +1,6 @@
-HTTrack 3.51.0: a cópia segue o seu início de sessão no navegador.
+HTTrack 3.52.0: a cópia segue agora feeds e listas de reprodução.
 
-• Começa onde o início de sessão terminou e guarda cookies dos outros sítios por onde passou
-• A leitura de uma pasta já não bloqueia o seletor de ficheiros
-• Um nome e uma palavra-passe escritos num endereço https já não circulam em claro
-• O http simples já não pode alterar um cookie com Secure
+• Segue as ligações de feeds RSS e Atom e de listas m3u e HLS
+• Um anfitrião cujo DNS não responde já não retém as outras transferências
+• Um nome de ficheiro demasiado longo é encurtado, e a cópia continua
+• Várias correções de segurança contra páginas e servidores hostis
