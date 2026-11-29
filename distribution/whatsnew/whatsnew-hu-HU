@@ -2,4 +2,4 @@ HTTrack 3.52.0: a másolás most követi a HLS-listákat és több hírcsatorná
 
 • Követi a HLS-listák linkjeit, valamint azokét az RSS- és Atom-hírcsatornákét, amelyeket a szerver hírcsatornának jelöl
 • Egy gép, amelynek DNS-e nem válaszol, már nem tartja fel a többi letöltést
-• Több biztonsági hiba javítva rosszindulatú oldalakkal és szerverekkel szemben
+• Kijavítottunk több, rosszindulatú oldalakkal és szerverekkel kapcsolatos biztonsági hibát

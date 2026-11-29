@@ -1,5 +1,5 @@
 HTTrack 3.52.0: kopiointi seuraa nyt HLS-soittolistoja ja useampia syötteitä.
 
 • Se seuraa HLS-soittolistojen linkkejä sekä niiden RSS- ja Atom-syötteiden, jotka palvelin merkitsee syötteiksi
-• Isäntä, jonka DNS ei vastaa, ei enää pysäytä muita latauksia
+• Isäntä, jonka DNS ei vasta, ei enää hidasta muita latauksia
 • Useita tietoturvaongelmia vihamielisten sivujen ja palvelimien kanssa on korjattu
