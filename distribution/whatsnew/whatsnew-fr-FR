@@ -1,6 +1,5 @@
-HTTrack 3.52.0 : la copie suit maintenant les flux et les playlists.
+HTTrack 3.52.0 : la copie suit maintenant les playlists HLS et plus de flux.
 
-• Elle suit les liens des flux RSS et Atom, et des playlists m3u et HLS
+• Elle suit les liens des playlists HLS, et des flux RSS et Atom que le serveur déclare comme flux
 • Un hôte dont le DNS ne répond pas ne bloque plus les autres téléchargements
-• Un nom de fichier trop long est raccourci, et la copie continue
-• Plusieurs correctifs de sécurité contre les pages et serveurs hostiles
+• Plusieurs problèmes de sécurité face aux pages et serveurs hostiles sont corrigés

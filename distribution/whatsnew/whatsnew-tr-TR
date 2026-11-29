@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kopyalama artık beslemeleri ve çalma listelerini izliyor.
+HTTrack 3.52.0: kopyalama artık HLS çalma listelerini ve daha fazla beslemeyi izliyor.
 
-• RSS ve Atom beslemelerindeki, m3u ve HLS listelerindeki bağlantıları izler
+• HLS listelerindeki ve sunucunun besleme olarak işaretlediği RSS ve Atom beslemelerindeki bağlantıları izler
 • DNS'i yanıt vermeyen bir sunucu artık diğer indirmeleri bekletmiyor
-• Çok uzun bir dosya adı kısaltılır ve kopyalama sürer
-• Kötü niyetli sayfalara ve sunuculara karşı birkaç güvenlik düzeltmesi
+• Kötü niyetli sayfalar ve sunucularla ilgili birkaç güvenlik sorunu düzeltildi

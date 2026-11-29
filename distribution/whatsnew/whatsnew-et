@@ -1,6 +1,5 @@
-HTTrack 3.52.0: koopia järgib nüüd vooge ja esitusloendeid.
+HTTrack 3.52.0: koopia järgib nüüd HLS-esitusloendeid ja rohkem vooge.
 
-• See järgib RSS- ja Atom-voogude ning m3u- ja HLS-esitusloendite linke
+• See järgib HLS-esitusloendite linke ning nende RSS- ja Atom-voogude linke, mille server märgib vooks
 • Host, mille DNS ei vasta, ei pidurda enam teisi allalaadimisi
-• Liiga pikk failinimi lühendatakse ja koopia jätkub
-• Mitu turvaparandust vaenulike lehtede ja serverite vastu
+• Mitu turvaprobleemi vaenulike lehtede ja serveritega on parandatud

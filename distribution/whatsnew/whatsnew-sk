@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kópia teraz sleduje kanály a zoznamy skladieb.
+HTTrack 3.52.0: kópia teraz sleduje zoznamy HLS a viac kanálov.
 
-• Sleduje odkazy v kanáloch RSS a Atom a v zoznamoch m3u a HLS
+• Sleduje odkazy v zoznamoch HLS a v kanáloch RSS a Atom, ktoré server označí ako kanál
 • Hostiteľ, ktorého DNS neodpovedá, už nezdržiava ostatné sťahovania
-• Príliš dlhý názov súboru sa skráti a kópia pokračuje
-• Niekoľko bezpečnostných opráv proti nepriateľským stránkam a serverom
+• Bolo opravených niekoľko bezpečnostných problémov s nepriateľskými stránkami a servermi

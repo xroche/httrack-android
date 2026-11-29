@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kopia podąża teraz za kanałami i playlistami.
+HTTrack 3.52.0: kopia podąża teraz za playlistami HLS i większą liczbą kanałów.
 
-• Podąża za linkami w kanałach RSS i Atom oraz w playlistach m3u i HLS
+• Podąża za linkami w playlistach HLS oraz w kanałach RSS i Atom, które serwer oznacza jako kanały
 • Host, którego DNS nie odpowiada, już nie wstrzymuje innych pobrań
-• Zbyt długa nazwa pliku jest skracana, a kopia trwa dalej
-• Kilka poprawek bezpieczeństwa przeciw wrogim stronom i serwerom
+• Naprawiono kilka problemów bezpieczeństwa z wrogimi stronami i serwerami

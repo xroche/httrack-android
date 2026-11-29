@@ -1,6 +1,5 @@
-HTTrack 3.52.0: de kopie volgt nu feeds en afspeellijsten.
+HTTrack 3.52.0: de kopie volgt nu HLS-afspeellijsten en meer feeds.
 
-• Ze volgt de links in RSS- en Atom-feeds en in m3u- en HLS-afspeellijsten
+• Ze volgt de links in HLS-afspeellijsten, en in RSS- en Atom-feeds die de server als feed aanmerkt
 • Een host waarvan de DNS niet antwoordt, houdt de andere downloads niet meer op
-• Een te lange bestandsnaam wordt ingekort, en de kopie gaat door
-• Diverse beveiligingsoplossingen tegen vijandige pagina's en servers
+• Diverse beveiligingsproblemen met vijandige pagina's en servers zijn verholpen

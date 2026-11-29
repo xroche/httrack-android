@@ -1,6 +1,5 @@
-HTTrack 3.52.0: la copia ahora sigue los feeds y las listas de reproducción.
+HTTrack 3.52.0: la copia ahora sigue las listas HLS y más feeds.
 
-• Sigue los enlaces de los feeds RSS y Atom, y de las listas m3u y HLS
+• Sigue los enlaces de las listas HLS, y de los feeds RSS y Atom que el servidor marca como feeds
 • Un host cuyo DNS no responde ya no retiene las demás descargas
-• Un nombre de archivo demasiado largo se acorta, y la copia continúa
-• Varias correcciones de seguridad contra páginas y servidores hostiles
+• Se corrigen varios problemas de seguridad con páginas y servidores hostiles

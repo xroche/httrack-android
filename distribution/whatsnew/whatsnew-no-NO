@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kopien følger nå feeder og spillelister.
+HTTrack 3.52.0: kopien følger nå HLS-spillelister og flere feeder.
 
-• Den følger lenkene i RSS- og Atom-feeder og i m3u- og HLS-spillelister
+• Den følger lenkene i HLS-spillelister og i RSS- og Atom-feeder som serveren merker som feeder
 • En vert der DNS ikke svarer, holder ikke lenger igjen de andre nedlastingene
-• Et for langt filnavn blir forkortet, og kopien fortsetter
-• Flere sikkerhetsrettelser mot fiendtlige sider og servere
+• Flere sikkerhetsproblemer med fiendtlige sider og servere er rettet

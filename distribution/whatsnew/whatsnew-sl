@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kopija zdaj sledi virom in seznamom predvajanja.
+HTTrack 3.52.0: kopija zdaj sledi seznamom HLS in več virom.
 
-• Sledi povezavam v virih RSS in Atom ter v seznamih m3u in HLS
-• Gostitelj, katerega DNS ne odgovori, ne zadržuje več drugih prenosov
-• Predolgo ime datoteke se skrajša in kopija se nadaljuje
-• Več varnostnih popravkov proti sovražnim stranem in strežnikom
+• Sledi povezavam v seznamih HLS ter v virih RSS in Atom, ki jih strežnik označi kot vir
+• Gostitelj, katerega DNS ne odgovarja, ne zadržuje več drugih prenosov
+• Odpravljenih je več varnostnih težav s sovražnimi stranmi in strežniki

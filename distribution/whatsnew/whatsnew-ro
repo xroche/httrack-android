@@ -1,6 +1,5 @@
-HTTrack 3.52.0: copierea urmează acum fluxurile și listele de redare.
+HTTrack 3.52.0: copierea urmează acum listele HLS și mai multe fluxuri.
 
-• Urmează legăturile din fluxurile RSS și Atom și din listele m3u și HLS
+• Urmează legăturile din listele HLS și din fluxurile RSS și Atom pe care serverul le marchează ca fluxuri
 • O gazdă al cărei DNS nu răspunde nu mai ține în loc celelalte descărcări
-• Un nume de fișier prea lung este scurtat, iar copierea continuă
-• Mai multe remedieri de securitate împotriva paginilor și serverelor ostile
+• Mai multe probleme de securitate cu pagini și servere ostile sunt remediate

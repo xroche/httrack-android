@@ -1,6 +1,5 @@
-HTTrack 3.52.0: a másolás most követi a hírcsatornákat és a lejátszási listákat.
+HTTrack 3.52.0: a másolás most követi a HLS-listákat és több hírcsatornát.
 
-• Követi az RSS- és Atom-hírcsatornák, valamint az m3u- és HLS-listák linkjeit
+• Követi a HLS-listák linkjeit, valamint azokét az RSS- és Atom-hírcsatornákét, amelyeket a szerver hírcsatornának jelöl
 • Egy gép, amelynek DNS-e nem válaszol, már nem tartja fel a többi letöltést
-• A túl hosszú fájlnevet lerövidíti, és a másolás folytatódik
-• Több biztonsági javítás ártó oldalak és szerverek ellen
+• Több biztonsági hiba javítva rosszindulatú oldalakkal és szerverekkel szemben

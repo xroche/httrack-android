@@ -1,6 +1,5 @@
-HTTrack 3.52.0: kopija sada prati feedove i popise za reprodukciju.
+HTTrack 3.52.0: kopija sada prati HLS popise i više feedova.
 
-• Prati poveznice u RSS i Atom feedovima te u m3u i HLS popisima
+• Prati poveznice u HLS popisima te u RSS i Atom feedovima koje poslužitelj označi kao feed
 • Poslužitelj čiji DNS ne odgovara više ne zadržava ostala preuzimanja
-• Predugo ime datoteke se skraćuje, a kopiranje se nastavlja
-• Nekoliko sigurnosnih ispravaka protiv zlonamjernih stranica i poslužitelja
+• Ispravljeno je nekoliko sigurnosnih problema sa zlonamjernim stranicama i poslužiteljima

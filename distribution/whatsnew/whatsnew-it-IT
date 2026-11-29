@@ -1,6 +1,5 @@
-HTTrack 3.52.0: la copia ora segue feed e playlist.
+HTTrack 3.52.0: la copia ora segue le playlist HLS e più feed.
 
-• Segue i link dei feed RSS e Atom e delle playlist m3u e HLS
+• Segue i link delle playlist HLS e dei feed RSS e Atom che il server indica come feed
 • Un host il cui DNS non risponde non blocca più gli altri download
-• Un nome di file troppo lungo viene accorciato, e la copia prosegue
-• Diverse correzioni di sicurezza contro pagine e server ostili
+• Sono stati corretti diversi problemi di sicurezza con pagine e server ostili
