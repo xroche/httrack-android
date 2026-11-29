@@ -1,6 +1,5 @@
-HTTrack 3.51.0: la copia segue il tuo accesso nel browser.
+HTTrack 3.52.0: la copia ora segue le playlist HLS e più feed.
 
-• Parte da dove l'accesso è terminato e conserva cookie degli altri siti che ha attraversato
-• La lettura di una cartella non blocca più il selettore di file
-• Un nome e una password scritti in un indirizzo https non viaggiano più in chiaro
-• Il semplice http non può più cambiare un cookie con Secure
+• Segue i link delle playlist HLS e dei feed RSS e Atom che il server indica come feed
+• Un host il cui DNS non risponde non blocca più gli altri download
+• Sono stati corretti diversi problemi di sicurezza con pagine e server ostili

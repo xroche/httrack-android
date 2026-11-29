@@ -1,6 +1,5 @@
-HTTrack 3.51.0: kópia nadväzuje na vaše prihlásenie v prehliadači.
+HTTrack 3.52.0: kópia teraz sleduje zoznamy HLS a viac kanálov.
 
-• Začína tam, kde prihlásenie skončilo, a uchová cookies z ďalších webov, cez ktoré prešla
-• Čítanie zložky už neblokuje výber súborov
-• Meno a heslo zapísané v adrese https sa už neposielajú v otvorenej podobe
-• Obyčajné http už nemôže zmeniť cookie s príznakom Secure
+• Sleduje odkazy v zoznamoch HLS a v kanáloch RSS a Atom, ktoré server označí ako kanál
+• Hostiteľ, ktorého DNS neodpovedá, už nezdržiava ostatné sťahovania
+• Bolo opravených niekoľko bezpečnostných problémov s nepriateľskými stránkami a servermi

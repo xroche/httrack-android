@@ -1,6 +1,5 @@
-HTTrack 3.51.0: kopija slijedi vašu prijavu u pregledniku.
+HTTrack 3.52.0: kopija sada prati HLS popise i više feedova.
 
-• Počinje tamo gdje je prijava završila i zadržava kolačiće s drugih web-mjesta kroz koja je prošla
-• Čitanje mape više ne blokira odabir datoteka
-• Ime i lozinka upisani u https adresu više se ne šalju u otvorenom obliku
-• Obični http više ne može promijeniti kolačić s oznakom Secure
+• Prati poveznice u HLS popisima te u RSS i Atom feedovima koje poslužitelj označi kao feed
+• Poslužitelj čiji DNS ne odgovara više ne zadržava ostala preuzimanja
+• Ispravljeno je nekoliko sigurnosnih problema sa zlonamjernim stranicama i poslužiteljima

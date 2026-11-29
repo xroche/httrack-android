@@ -1,6 +1,5 @@
-HTTrack 3.51.0: a másolás követi a böngészőben végzett bejelentkezést.
+HTTrack 3.52.0: a másolás most követi a HLS-listákat és több hírcsatornát.
 
-• Ott indul, ahol a bejelentkezés véget ért, és megtartja a többi webhely cookie-jait, amelyeken áthaladt
-• Egy mappa beolvasása már nem blokkolja a fájlválasztót
-• A https címbe írt nevet és jelszót már nem küldi nyílt szövegben
-• A sima http már nem módosíthat Secure jelzésű cookie-t
+• Követi a HLS-listák linkjeit, valamint azokét az RSS- és Atom-hírcsatornákét, amelyeket a szerver hírcsatornának jelöl
+• Egy gép, amelynek DNS-e nem válaszol, már nem tartja fel a többi letöltést
+• Kijavítottunk több, rosszindulatú oldalakkal és szerverekkel kapcsolatos biztonsági hibát

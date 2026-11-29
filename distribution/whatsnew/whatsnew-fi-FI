@@ -1,6 +1,5 @@
-HTTrack 3.51.0: kopiointi seuraa selaimessa tehtyä kirjautumista.
+HTTrack 3.52.0: kopiointi seuraa nyt HLS-soittolistoja ja useampia syötteitä.
 
-• Se alkaa siitä, mihin kirjautuminen päättyi, ja säilyttää evästeitä muilta sivustoilta, joiden kautta se kulki
-• Kansion lukeminen ei enää jumita tiedostonvalitsinta
-• https-osoitteeseen kirjoitettua nimeä ja salasanaa ei enää lähetetä selkokielisenä
-• Pelkkä http ei voi enää muuttaa Secure-evästettä
+• Se seuraa HLS-soittolistojen linkkejä sekä niiden RSS- ja Atom-syötteiden, jotka palvelin merkitsee syötteiksi
+• Isäntä, jonka DNS ei vasta, ei enää hidasta muita latauksia
+• Useita tietoturvaongelmia vihamielisten sivujen ja palvelimien kanssa on korjattu

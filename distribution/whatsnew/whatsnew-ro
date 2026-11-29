@@ -1,6 +1,5 @@
-HTTrack 3.51.0: copierea urmează conectarea din browser.
+HTTrack 3.52.0: copierea urmează acum listele HLS și mai multe fluxuri.
 
-• Începe de unde s-a încheiat conectarea și păstrează cookie-uri de pe celelalte site-uri prin care a trecut
-• Citirea unui folder nu mai blochează selectorul de fișiere
-• Un nume și o parolă scrise într-o adresă https nu mai circulă în clar
-• Simplul http nu mai poate schimba un cookie cu Secure
+• Urmează legăturile din listele HLS și din fluxurile RSS și Atom pe care serverul le marchează ca fluxuri
+• O gazdă al cărei DNS nu răspunde nu mai ține în loc celelalte descărcări
+• Mai multe probleme de securitate cu pagini și servere ostile sunt remediate

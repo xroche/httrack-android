@@ -1,6 +1,5 @@
-HTTrack 3.51.0: kopian följer din inloggning i webbläsaren.
+HTTrack 3.52.0: kopian följer nu HLS-spellistor och fler flöden.
 
-• Den börjar där inloggningen slutade och behåller cookies från de andra webbplatser den gick igenom
-• Läsningen av en mapp blockerar inte längre filväljaren
-• Namn och lösenord som skrivits i en https-adress skickas inte längre i klartext
-• Vanlig http kan inte längre ändra en cookie med Secure
+• Den följer länkarna i HLS-spellistor och i RSS- och Atom-flöden som servern märker som flöden
+• En värd vars DNS inte svarar håller inte längre upp de andra nedladdningarna
+• Flera säkerhetsproblem med fientliga sidor och servrar är åtgärdade
