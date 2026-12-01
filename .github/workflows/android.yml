@@ -202,11 +202,11 @@ jobs:
     steps:
       # Checkout first, because it cleans the workspace and would drop the artifacts.
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: apk
           path: image
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: fdroid-apk
           path: debian
