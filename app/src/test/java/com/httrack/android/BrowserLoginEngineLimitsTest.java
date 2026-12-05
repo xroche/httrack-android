@@ -128,9 +128,10 @@ public class BrowserLoginEngineLimitsTest {
     // Failing has to be the guard's whole statement, or a bundle the read-back rejected still
     // reaches the folder.
     final int read = TestSources.indexOf(body, "!bundle_load_src(");
-    final int ends = body.indexOf(';', read);
+    final int ends = body.indexOf('}', read);
     final String guard = body.substring(read, ends + 1).replaceAll("\\s+", " ");
-    assertTrue(guard, guard.matches("!bundle_load_src\\(.*\\)\\) PASTE_FAIL\\(.*;"));
+    assertTrue(guard,
+        guard.matches("!bundle_load_src\\(.*\\)\\) \\{ paste_fail\\(.*\\); goto fail; \\}"));
     assertTrue(body, body.indexOf("cookie_write_replace") > ends);
   }
 
@@ -138,8 +139,8 @@ public class BrowserLoginEngineLimitsTest {
   @Test
   public void theByteBudgetFitsInsideTheJar() throws IOException {
     final int jar = macro("COOKIE_MAX_JAR");
-    assertTrue("httpmirror no longer takes the jar size from the macro",
-        source("htscore.c").contains("cookie.max_len = COOKIE_MAX_JAR"));
+    assertTrue("the mirror no longer takes the jar size from the macro",
+        source("htscore.c").contains("cookie->max_len = COOKIE_MAX_JAR"));
     assertTrue(jar + " vs " + BrowserLoginCookies.MAX_BYTES,
         BrowserLoginCookies.MAX_BYTES < jar);
   }

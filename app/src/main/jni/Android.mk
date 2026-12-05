@@ -87,7 +87,7 @@ LOCAL_SRC_FILES := httrack/src/htscore.c httrack/src/htsparse.c 			\
 	httrack/src/htsconcat.c httrack/src/htsmodules.c 						\
 	httrack/src/htscharset.c httrack/src/punycode.c 						\
 	httrack/src/htsencoding.c httrack/src/md5.c								\
-	httrack/src/htssniff.c						\
+	httrack/src/htssniff.c httrack/src/htssandbox.c			\
 	httrack/src/htscodec.c httrack/src/htsproxy.c							\
 	httrack/src/htsdate.c httrack/src/htsurlport.c httrack/src/htswarc.c							\
 	httrack/src/htsescape.c										\
@@ -117,7 +117,7 @@ LOCAL_CFLAGS += -O3 -g3 -funwind-tables -fPIC 					\
 	-fstrict-aliasing -fvisibility=hidden									\
 	-Wall -Wformat -Wformat-security -Wmultichar -Wwrite-strings -Wcast-qual\
 	-Wcast-align -Wstrict-prototypes -Wmissing-prototypes					\
-	-Wmissing-declarations -Wdeclaration-after-statement -Wpointer-arith	\
+	-Wmissing-declarations -Wpointer-arith	\
 	-Wsequence-point -Wnested-externs -Wparentheses -Winit-self				\
 	-Wunused-but-set-parameter -Waddress -Wuninitialized -Wformat=2			\
 	-Wformat-nonliteral -Wold-style-definition		\

@@ -35,7 +35,8 @@ public class GluedNumberCapTest {
     final String source =
         TestSources.read(TestSources.engineFile("src/htscoremain.c"));
     final Matcher bound = Pattern
-        .compile("readGlued(?:LL)?(?:[Ii]nt|Enum)\\(opt->" + field + ",\\s*([^)]+)\\)")
+        .compile("(?:glued_(?:ll)?int|readGluedEnum)\\(&at,\\s*&?opt->" + field
+            + ",\\s*([^)]+)\\)")
         .matcher(source);
     assertTrue("the engine no longer bounds opt->" + field, bound.find());
     return bound.group(1).trim();
