@@ -131,7 +131,8 @@ public class BrowserLoginEngineLimitsTest {
     final int ends = body.indexOf('}', read);
     final String guard = body.substring(read, ends + 1).replaceAll("\\s+", " ");
     assertTrue(guard,
-        guard.matches("!bundle_load_src\\(.*\\)\\) \\{ paste_fail\\(.*\\); goto fail; \\}"));
+        guard.matches("!bundle_load_src\\(.*\\)\\) \\{ paste_fail\\([^;]*\\); goto fail; \\}"));
+    assertTrue(body, body.replaceAll("\\s+", " ").contains("fail: ok = HTS_FALSE; done:"));
     assertTrue(body, body.indexOf("cookie_write_replace") > ends);
   }
 
@@ -139,8 +140,11 @@ public class BrowserLoginEngineLimitsTest {
   @Test
   public void theByteBudgetFitsInsideTheJar() throws IOException {
     final int jar = macro("COOKIE_MAX_JAR");
+    final String core = TestSources.withoutCommentsAndStrings(source("htscore.c"));
+    final String start = TestSources.balancedBlock(core,
+        TestSources.indexOf(core, "static int mirror_cookies_start("));
     assertTrue("the mirror no longer takes the jar size from the macro",
-        source("htscore.c").contains("cookie->max_len = COOKIE_MAX_JAR"));
+        start.contains("cookie->max_len = COOKIE_MAX_JAR"));
     assertTrue(jar + " vs " + BrowserLoginCookies.MAX_BYTES,
         BrowserLoginCookies.MAX_BYTES < jar);
   }
