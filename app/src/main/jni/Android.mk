@@ -74,7 +74,7 @@ include $(PREBUILT_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 LOCAL_MODULE    := libhttrack
 LOCAL_BRANCH_PROTECTION := standard
-# The engine owns its source list and required defines. Self-tests stay out (HTS_NO_SELFTEST below).
+# Source list and defines come from the engine. Self-tests stay out, see HTS_NO_SELFTEST.
 include $(LOCAL_PATH)/httrack/src/libhttrack-sources.mk
 LOCAL_SRC_FILES := $(addprefix httrack/src/,$(LIBHTTRACK_SOURCES))
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/httrack/src	\
