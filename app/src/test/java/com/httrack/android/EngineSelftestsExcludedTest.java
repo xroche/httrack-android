@@ -4,7 +4,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -18,18 +17,13 @@ import org.junit.Test;
  * header, and then nothing would notice, so hold the engine's own list against ours.
  */
 public class EngineSelftestsExcludedTest {
+  /** The one way Android.mk may name an engine list: {@code $(addprefix httrack/src/,$(NAME))}. */
+  private static final Pattern MANIFEST_LIST =
+      Pattern.compile("\\$\\(addprefix httrack/src/,\\$\\((LIBHTTRACK_\\w+)\\)\\)");
+
   /** The sources the engine builds only when self-tests are wanted, basenames. */
   private static Set<String> engineSelftests() throws IOException {
-    final String makefile = TestSources.read(TestSources.engineFile("src/Makefile.am"))
-        .replaceAll("\\\\\n\\s*", " ");
-    final String block = TestSources.between(makefile, "if SELFTESTS", "endif");
-    final Matcher sources = Pattern.compile("_SOURCES\\s*[:+]?=\\s*([^\n]*)").matcher(block);
-    final Set<String> all = new LinkedHashSet<String>();
-    assertTrue("the engine must still gate its self-tests on SELFTESTS", sources.find());
-    do {
-      all.addAll(Arrays.asList(sources.group(1).trim().split("\\s+")));
-    } while (sources.find());
-    return all;
+    return manifestVariable("LIBHTTRACK_SELFTEST_SOURCES");
   }
 
   /** Basenames of the engine sources the libhttrack module builds. */
@@ -42,10 +36,31 @@ public class EngineSelftestsExcludedTest {
     final Set<String> all = new LinkedHashSet<String>();
     assertTrue("the libhttrack module must still carry a source list", sources.find());
     do {
-      for (final String path : sources.group(1).trim().split("\\s+")) {
+      final Matcher list = MANIFEST_LIST.matcher(sources.group(1));
+      while (list.find()) {
+        all.addAll(manifestVariable(list.group(1)));
+      }
+      final String rest = list.replaceAll(" ").trim();
+      for (final String path : rest.isEmpty() ? new String[0] : rest.split("\\s+")) {
+        assertTrue("unrecognised source " + path, path.matches("[\\w/.-]+\\.c"));
         all.add(path.substring(path.lastIndexOf('/') + 1));
       }
     } while (sources.find());
+    return all;
+  }
+
+  /** The value of one list in the engine's libhttrack-sources.mk, as basenames. */
+  private static Set<String> manifestVariable(final String name) throws IOException {
+    final String mk = TestSources.read(TestSources.engineFile("src/libhttrack-sources.mk"))
+        .replaceAll("\\\\\n\\s*", " ");
+    final Matcher value = Pattern.compile("(?m)^" + name + "\\s*[:+]?=\\s*([^\n]*)").matcher(mk);
+    assertTrue("the engine manifest must still define " + name, value.find());
+    final Set<String> all = new LinkedHashSet<String>();
+    do {
+      for (final String path : value.group(1).trim().split("\\s+")) {
+        all.add(path.substring(path.lastIndexOf('/') + 1));
+      }
+    } while (value.find());
     return all;
   }
 

@@ -165,14 +165,13 @@ public class InterruptedLockTest {
         .contains("advance(MirrorSession.Event.END)"));
   }
 
-  /* The predicate below only ever sees what wasStopped() reports, so the engine's
-     two abort flags are pinned here: stop alone misses a fatal disk error. */
+  /* The predicate below only ever sees what wasStopped() reports. The engine's
+     self-test checks that hts_stop_requested() sees both of its abort flags. */
   @Test
-  public void wasStoppedWeighsBothOfTheEnginesAbortFlags() throws Exception {
+  public void wasStoppedAsksTheEngine() throws Exception {
     final String body = TestSources.between(
         TestSources.jniSource("htslibjni.c"), "HTTrackLib_wasStopped", "\n}");
-    assertTrue("wasStopped must read state.stop", body.contains("state.stop"));
-    assertTrue("wasStopped must also read exit_xh, which stop never sets",
-        body.contains("hts_is_exiting"));
+    assertTrue("wasStopped must report the engine's stop verdict",
+        body.contains("stopped = hts_stop_requested(context->opt) ? JNI_TRUE : JNI_FALSE;"));
   }
 }
