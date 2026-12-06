@@ -171,8 +171,13 @@ public class InterruptedLockTest {
   public void wasStoppedWeighsBothOfTheEnginesAbortFlags() throws Exception {
     final String body = TestSources.between(
         TestSources.jniSource("htslibjni.c"), "HTTrackLib_wasStopped", "\n}");
-    assertTrue("wasStopped must read state.stop", body.contains("state.stop"));
-    assertTrue("wasStopped must also read exit_xh, which stop never sets",
-        body.contains("hts_is_exiting"));
+    assertTrue("wasStopped must ask the engine", body.contains("hts_stop_requested("));
+    final String engine = TestSources.read(TestSources.engineFile("src/htscore.c"));
+    final String ending = TestSources.between(engine, "hts_boolean hts_run_is_ending(", "\n}");
+    assertTrue("hts_stop_requested must read state.stop", ending.contains("state.stop"));
+    assertTrue("hts_stop_requested must also read exit_xh, which stop never sets",
+        ending.contains("hts_is_exiting"));
+    assertTrue("hts_stop_requested must still be hts_run_is_ending", TestSources
+        .between(engine, "hts_boolean hts_stop_requested(", "\n}").contains("hts_run_is_ending"));
   }
 }

@@ -42,10 +42,30 @@ public class EngineSelftestsExcludedTest {
     final Set<String> all = new LinkedHashSet<String>();
     assertTrue("the libhttrack module must still carry a source list", sources.find());
     do {
-      for (final String path : sources.group(1).trim().split("\\s+")) {
-        all.add(path.substring(path.lastIndexOf('/') + 1));
+      final String line = sources.group(1);
+      final Matcher manifestList = Pattern.compile("\\$\\((LIBHTTRACK_\\w+)\\)").matcher(line);
+      while (manifestList.find()) {
+        all.addAll(manifestVariable(manifestList.group(1)));
+      }
+      for (final String path : line.trim().split("\\s+")) {
+        if (path.endsWith(".c")) {
+          all.add(path.substring(path.lastIndexOf('/') + 1));
+        }
       }
     } while (sources.find());
+    return all;
+  }
+
+  /** The value of one list in the engine's libhttrack-sources.mk, as basenames. */
+  private static Set<String> manifestVariable(final String name) throws IOException {
+    final String mk = TestSources.read(TestSources.engineFile("src/libhttrack-sources.mk"))
+        .replaceAll("\\\\\n\\s*", " ");
+    final Matcher value = Pattern.compile("(?m)^" + name + "\\s*=\\s*([^\n]*)").matcher(mk);
+    assertTrue("the engine manifest must still define " + name, value.find());
+    final Set<String> all = new LinkedHashSet<String>();
+    for (final String path : value.group(1).trim().split("\\s+")) {
+      all.add(path.substring(path.lastIndexOf('/') + 1));
+    }
     return all;
   }
 

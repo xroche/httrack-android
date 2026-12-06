@@ -1190,8 +1190,7 @@ Java_com_httrack_android_jni_HTTrackLib_wasStopped(JNIEnv* env, jobject object) 
   MUTEX_LOCK(context->lock);
   /* The exit code misses every stop that still returns 0, so ask the engine instead. */
   if (context->opt != NULL) {
-    stopped = context->opt->state.stop != 0
-        || hts_is_exiting(context->opt) != 0 ? JNI_TRUE : JNI_FALSE;
+    stopped = hts_stop_requested(context->opt) ? JNI_TRUE : JNI_FALSE;
   }
   MUTEX_UNLOCK(context->lock);
 
@@ -1206,7 +1205,7 @@ static jint HTTrackLib_buildTopIndex(JNIEnv* env, jclass clazz, jstring opath,
     int ret;
 
     httrackp * const opt = hts_create_opt();
-    opt->log = opt->errlog = NULL;
+    hts_log_off(opt);
     fprintf(stderr, "building top index to %s using templates %s\n", path, templates);
     ret = hts_buildtopindex(opt, path, templates);
     hts_free_opt(opt);

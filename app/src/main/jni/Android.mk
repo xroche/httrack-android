@@ -74,37 +74,9 @@ include $(PREBUILT_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 LOCAL_MODULE    := libhttrack
 LOCAL_BRANCH_PROTECTION := standard
-LOCAL_SRC_FILES := httrack/src/htscore.c httrack/src/htsparse.c 			\
-	httrack/src/htsback.c httrack/src/htscache.c httrack/src/htscatchurl.c 	\
-	httrack/src/htsfilters.c httrack/src/htsftp.c httrack/src/htshash.c 	\
-	httrack/src/htscoucal.c httrack/src/htshelp.c httrack/src/htslib.c 	\
-	httrack/src/htscoremain.c httrack/src/htsname.c httrack/src/htsrobots.c	\
-	httrack/src/htstools.c httrack/src/htswizard.c httrack/src/htsalias.c 	\
-	httrack/src/htsthread.c httrack/src/htsindex.c httrack/src/htsbauth.c 	\
-	httrack/src/htsbundle.c									\
-	httrack/src/htsbase.c									\
-	httrack/src/htsmd5.c httrack/src/htszlib.c httrack/src/htswrap.c 		\
-	httrack/src/htsconcat.c httrack/src/htsmodules.c 						\
-	httrack/src/htscharset.c httrack/src/punycode.c 						\
-	httrack/src/htsencoding.c httrack/src/md5.c								\
-	httrack/src/htssniff.c httrack/src/htssandbox.c			\
-	httrack/src/htscodec.c httrack/src/htsproxy.c							\
-	httrack/src/htsdate.c httrack/src/htsurlport.c httrack/src/htswarc.c							\
-	httrack/src/htsescape.c										\
-	httrack/src/htsnet.c httrack/src/htsrandom.c							\
-	httrack/src/htssitemap.c httrack/src/htssinglefile.c					\
-	httrack/src/htschanges.c httrack/src/htscmdline.c						\
-	httrack/src/htslines.c													\
-	httrack/src/htsfetch.c						\
-	httrack/src/htspsl.c httrack/src/htspsl_data.c					\
-	httrack/src/htscrashtest.c												\
-	httrack/src/htsusercmd.c httrack/src/htsmhtml.c							\
-	httrack/src/htsmirror.c httrack/src/htsdns.c								\
-	httrack/src/htsmime.c httrack/src/htssecret.c							\
-	httrack/src/htsshared.c httrack/src/htscookiefile.c						\
-	httrack/src/minizip/ioapi.c												\
-	httrack/src/minizip/mztools.c httrack/src/minizip/unzip.c				\
-	httrack/src/minizip/zip.c
+# The engine owns its source list and required defines. Self-tests stay out (HTS_NO_SELFTEST below).
+include $(LOCAL_PATH)/httrack/src/libhttrack-sources.mk
+LOCAL_SRC_FILES := $(addprefix httrack/src/,$(LIBHTTRACK_SOURCES))
 LOCAL_C_INCLUDES := $(LOCAL_PATH)/httrack/src	\
 	$(LOCAL_PATH)/httrack/src/coucal			\
 	$(LOCAL_PATH)/../prebuild/$(TARGET_ARCH_ABI)/include	\
@@ -124,12 +96,11 @@ LOCAL_CFLAGS += -O3 -g3 -funwind-tables -fPIC 					\
 	-Wignored-qualifiers -Wstrict-aliasing -Wno-sign-compare				\
 	-Wno-type-limits -Wno-missing-field-initializers -Wno-cast-align		\
 	-Wno-nested-externs														\
-	-D_REENTRANT -DPIC -DANDROID -D_ANDROID -DHAVE_CONFIG_H -DINET6 -DHTS_INTERNAL_BUILD			\
-	-DLIBHTTRACK_EXPORTS -DZLIB_CONST -DHTS_INTHASH_USES_MD5 -DLIBICONV_PLUG
-# HTS_INTERNAL_BYTECODE shows the engine-only half of the headers to the library.
-LOCAL_CFLAGS += -DHTS_INTERNAL_BYTECODE
-# The app never asks the engine for a self-test. The sources are gone from
-# LOCAL_SRC_FILES above too, because htsselftest_int.h #errors under this macro.
+	-D_REENTRANT -DPIC -DANDROID -D_ANDROID -DHAVE_CONFIG_H -DINET6			\
+	-DHTS_INTHASH_USES_MD5 -DLIBICONV_PLUG
+LOCAL_CFLAGS += $(addprefix -D,$(LIBHTTRACK_DEFINES))
+# The app never asks the engine for a self-test. LIBHTTRACK_SELFTEST_SOURCES stays
+# out of LOCAL_SRC_FILES, because htsselftest_int.h #errors under this macro.
 LOCAL_CFLAGS += -DHTS_NO_SELFTEST
 LOCAL_CPPFLAGS += -pthread
 LOCAL_CFLAGS += $(RB_PREFIX_MAP)
