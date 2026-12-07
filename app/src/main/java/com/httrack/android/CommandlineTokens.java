@@ -20,8 +20,8 @@ public final class CommandlineTokens {
   }
 
   /**
-   * Split a URL-field value into argv tokens, dropping empty ones and any that an
-   * engine would read as an option. This is the enforcement point for the
+   * Split a URL-field value into argv tokens, dropping empty ones, any that an engine would
+   * read as an option, and any address isAllowedAddress() refuses. This is the enforcement point for the
    * winprofile.ini URL-field hardening, kept here so it is unit-testable without
    * loading OptionsMapper (whose static init needs Android).
    */
@@ -33,7 +33,7 @@ public final class CommandlineTokens {
     // Collapse whitespace (as OptionsMapper.cleanupString does) then split on it.
     for (String token : value.replaceAll("\\s+", " ").trim().split("\\s+")) {
       token = token.trim();
-      if (token.length() != 0 && !isOptionLike(token)) {
+      if (token.length() != 0 && !isOptionLike(token) && isAllowedAddress(token)) {
         out.add(token);
       }
     }
@@ -43,7 +43,7 @@ public final class CommandlineTokens {
   /**
    * Split a scan-rules field value into the rules and addresses it may pass on. A dropped option
    * takes the next word with it, unless that word is a rule. A tampered profile could otherwise
-   * pass -V and run a command.
+   * pass -V and run a command, or name a saved login, which only the URL field may do.
    */
   public static List<String> filterTokens(final String value) {
     final List<String> out = new ArrayList<String>();
@@ -58,7 +58,8 @@ public final class CommandlineTokens {
         continue;
       }
       afterOption = isReadAsOption(token);
-      if (token.length() != 0 && !afterOption && isAllowedAddress(token)) {
+      if (token.length() != 0 && !afterOption && isAllowedAddress(token)
+          && !percentDecoded(token).contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
         out.add(token);
       }
     }
@@ -86,20 +87,20 @@ public final class CommandlineTokens {
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
    * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
-   * hold ?>post, because ?>postfile: sends a local file, nor name a login bundle. The engine
-   * decodes %XX in an address and skips leading blanks first, so this does too.
+   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX in an address
+   * and skips leading blanks first, so this does too.
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    if (address.startsWith("@") || address.contains(POST_TAG)
-        || address.contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
+    if (address.startsWith("@") || address.contains(POST_TAG)) {
       return false;
     }
     int letters = 0;
     while (letters < address.length() && isAsciiLetter(address.charAt(letters))) {
       letters++;
     }
-    if (letters == address.length() || address.charAt(letters) != ':') {
+    // Without "//" after it, the engine reads no scheme and puts http:// in front.
+    if (letters == 0 || !address.startsWith("://", letters)) {
       return true;
     }
     final String scheme = address.substring(0, letters).toLowerCase(Locale.ROOT);

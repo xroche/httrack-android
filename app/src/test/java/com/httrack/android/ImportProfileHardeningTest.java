@@ -56,7 +56,7 @@ public class ImportProfileHardeningTest {
     assertEquals(Arrays.asList(m.group(1).split(" ")), CommandlineTokens.filterTokens(m.group(1)));
     final String kept = "-www.ads.com -*/private/* +mime:text/* -*.gif% "
         + "-/private/ http://a.example/ HTTPS://b.example/ ftp://c.example/ www.d.example "
-        + "d.example:8080/x";
+        + "d.example:8080/x localhost:8080/x";
     assertEquals(Arrays.asList(kept.split(" ")), CommandlineTokens.filterTokens(kept));
   }
 
@@ -83,14 +83,22 @@ public class ImportProfileHardeningTest {
   @Test
   public void dropsLocalAddresses() {
     assertEquals(Arrays.asList("+*.zip"), CommandlineTokens.filterTokens(
-        "file:///etc/passwd FILE:///x @list javascript:x +*.zip"));
+        "file:///etc/passwd FILE:///x @list gopher://x +*.zip"));
+  }
+
+  /** The URL field takes the same address check, but may name a saved login. */
+  @Test
+  public void urlFieldDropsLocalAddresses() {
+    assertEquals(Arrays.asList("http://b.example/#httrack-bundle=login", "localhost:8080/x"),
+        CommandlineTokens.urlTokens("file:///x @list http://a.example/?>postfile:/x"
+            + " http://b.example/#httrack-bundle=login localhost:8080/x"));
   }
 
   /** The engine decodes %XX in an address before it reads the scheme. */
   @Test
   public void dropsEncodedLocalAddresses() {
     assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.filterTokens(
-        "%66ile:///x fil%65:///x %46ILE:x %20file:///x %40list http://a.example/a%20b"
+        "%66ile:///x fil%65:///x %46ILE://x %20file:///x %40list http://a.example/a%20b"
             + " http://a.example/?>postfile:/x http://a.example/%3F%3Epost:x"
             + " http://a.example/#httrack-bundle=login"));
   }
