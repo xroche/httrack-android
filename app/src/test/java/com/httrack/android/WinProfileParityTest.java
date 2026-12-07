@@ -177,7 +177,7 @@ public class WinProfileParityTest {
     return null;
   }
 
-  /** The scan-rules field ships the filtering split, so a profile cannot pass -V through it. */
+  /** The scan-rules field uses the filtering split, so -V cannot pass. */
   @Test
   public void theScanRulesFieldDropsOptions() {
     assertEquals(Arrays.asList("+*.zip"),

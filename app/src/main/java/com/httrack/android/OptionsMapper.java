@@ -928,7 +928,7 @@ public class OptionsMapper {
     }
   }
 
-  /** Scan-rules split: keeps the rules and addresses, never an option. */
+  /** Splits the scan-rules field and drops every option. */
   public static class FilterSplit extends StringSplit {
     /**
      * An instance of the FilterSplit class.

@@ -2,6 +2,7 @@ package com.httrack.android;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Classifies engine commandline tokens; pure, Android-free, so it is unit-testable. */
 public final class CommandlineTokens {
@@ -40,9 +41,9 @@ public final class CommandlineTokens {
   }
 
   /**
-   * Split a scan-rules field value into the rules and addresses it may pass on. An option typed
-   * there is dropped with the word after it, its likely value, as the engine's own winprofile
-   * reader does, because a tampered profile could otherwise pass -V and run a command.
+   * Split a scan-rules field value into the rules and addresses it may pass on. A dropped option
+   * takes the next word with it, unless that word is a rule. A tampered profile could otherwise
+   * pass -V and run a command.
    */
   public static List<String> filterTokens(final String value) {
     final List<String> out = new ArrayList<String>();
@@ -50,17 +51,15 @@ public final class CommandlineTokens {
       return out;
     }
     boolean afterOption = false;
-    for (final String token : value.replaceAll("\\s+", " ").trim().split(" ")) {
-      final boolean option = isReadAsOption(token);
-      if (token.length() == 0 || (afterOption && !isOptionLike(token))) {
+    for (final String token : normalizeLine(value).split(" ")) {
+      if (afterOption && !isOptionLike(token)) {
+        // The value of the option just dropped.
         afterOption = false;
-      } else if (option) {
-        afterOption = true;
-      } else {
-        afterOption = false;
-        if (isAllowedAddress(token)) {
-          out.add(token);
-        }
+        continue;
+      }
+      afterOption = isReadAsOption(token);
+      if (token.length() != 0 && !afterOption && isAllowedAddress(token)) {
+        out.add(token);
       }
     }
     return out;
@@ -75,7 +74,7 @@ public final class CommandlineTokens {
     } else if (token.length() == 1 || token.charAt(1) == '-') {
       return true;
     }
-    // The engine's hts_rule_would_be_read_as_opt(): a dot makes a host, unless a '%' is there.
+    // As in hts_rule_would_be_read_as_opt(), a dot marks a host unless a '%' is there.
     if (token.indexOf('.') != -1 && token.indexOf('%') == -1) {
       return false;
     }
@@ -84,23 +83,43 @@ public final class CommandlineTokens {
 
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
-   * with '@', nor name a scheme but http, https or ftp, because file: reads a local file.
+   * with '@', nor name a scheme but http, https or ftp, because file: reads a local file. The
+   * engine decodes %XX in an address and skips leading blanks first, so this does too.
    */
   static boolean isAllowedAddress(final String token) {
-    if (isOptionLike(token)) {
-      return true;
-    } else if (token.startsWith("@")) {
+    final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
+    if (address.startsWith("@")) {
       return false;
     }
     int letters = 0;
-    while (letters < token.length() && Character.isLetter(token.charAt(letters))) {
+    while (letters < address.length() && isAsciiLetter(address.charAt(letters))) {
       letters++;
     }
-    if (letters == token.length() || token.charAt(letters) != ':') {
+    if (letters == address.length() || address.charAt(letters) != ':') {
       return true;
     }
-    final String scheme = token.substring(0, letters).toLowerCase(java.util.Locale.ROOT);
+    final String scheme = address.substring(0, letters).toLowerCase(Locale.ROOT);
     return scheme.equals("http") || scheme.equals("https") || scheme.equals("ftp");
+  }
+
+  private static boolean isAsciiLetter(final char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+  }
+
+  /** TOKEN with each %XX turned into the character it codes, once, as the engine does. */
+  private static String percentDecoded(final String token) {
+    final StringBuilder out = new StringBuilder(token.length());
+    for (int i = 0; i < token.length(); i++) {
+      final char c = token.charAt(i);
+      if (c == '%' && i + 2 < token.length() && Character.digit(token.charAt(i + 1), 16) != -1
+          && Character.digit(token.charAt(i + 2), 16) != -1) {
+        out.append((char) Integer.parseInt(token.substring(i + 1, i + 3), 16));
+        i += 2;
+      } else {
+        out.append(c);
+      }
+    }
+    return out.toString();
   }
 
   /** LINE as the engine receives it: inner runs of blanks collapsed, both ends trimmed. */

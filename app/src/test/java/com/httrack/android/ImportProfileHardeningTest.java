@@ -39,7 +39,7 @@ public class ImportProfileHardeningTest {
     assertTrue(CommandlineTokens.urlTokens("-%O +x").isEmpty());
   }
 
-  /** Filter tokens read as option-like, so the scan-rules field needs its own split. */
+  /** Rules look like options, so isOptionLike alone cannot filter them. */
   @Test
   public void filterTokensAreOptionLike() {
     assertTrue(CommandlineTokens.isOptionLike("+*.png"));
@@ -55,7 +55,8 @@ public class ImportProfileHardeningTest {
     assertTrue("no WildCardFilters default", m.find());
     assertEquals(Arrays.asList(m.group(1).split(" ")), CommandlineTokens.filterTokens(m.group(1)));
     final String kept = "-www.ads.com -*/private/* +mime:text/* -*.gif% "
-        + "http://a.example/ HTTPS://b.example/ ftp://c.example/ www.d.example d.example:8080/x";
+        + "-/private/ http://a.example/ HTTPS://b.example/ ftp://c.example/ www.d.example "
+        + "d.example:8080/x";
     assertEquals(Arrays.asList(kept.split(" ")), CommandlineTokens.filterTokens(kept));
   }
 
@@ -65,8 +66,15 @@ public class ImportProfileHardeningTest {
     assertEquals(Arrays.asList("+*.zip", "-*.exe"), CommandlineTokens.filterTokens(
         "-V touch +*.zip -%W lib.so -O /sdcard/x -%L /x --user-agent x -*.exe -%c0.5 - +"
         + " --proxy=evil.example:8080"));
-    // A glued value leaves the next word alone.
-    assertEquals(Arrays.asList("+*.zip"), CommandlineTokens.filterTokens("-r5 +*.zip"));
+    // A rule after an option is kept, and ends the option's value.
+    assertEquals(Arrays.asList("+*.zip", "http://a/"),
+        CommandlineTokens.filterTokens("-r5 +*.zip http://a/"));
+    assertEquals(Arrays.asList("-www.x.com"), CommandlineTokens.filterTokens("-O -www.x.com"));
+    // Only one word goes as the value.
+    assertEquals(Arrays.asList("www.ok.example"),
+        CommandlineTokens.filterTokens("-V touch www.ok.example"));
+    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens("   "));
+    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens(""));
   }
 
   /** file: reads a local file and @ a local list, so only web addresses pass. */
@@ -74,5 +82,12 @@ public class ImportProfileHardeningTest {
   public void dropsLocalAddresses() {
     assertEquals(Arrays.asList("+*.zip"), CommandlineTokens.filterTokens(
         "file:///etc/passwd FILE:///x @list javascript:x +*.zip"));
+  }
+
+  /** The engine decodes %XX in an address before it reads the scheme. */
+  @Test
+  public void dropsEncodedLocalAddresses() {
+    assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.filterTokens(
+        "%66ile:///x fil%65:///x %46ILE:x %20file:///x %40list http://a.example/a%20b"));
   }
 }
