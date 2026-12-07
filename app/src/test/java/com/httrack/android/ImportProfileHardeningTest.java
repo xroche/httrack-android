@@ -90,7 +90,7 @@ public class ImportProfileHardeningTest {
   @Test
   public void urlFieldDropsLocalAddresses() {
     assertEquals(Arrays.asList("http://b.example/#httrack-bundle=login", "localhost:8080/x"),
-        CommandlineTokens.urlTokens("file:///x @list http://a.example/?>postfile:/x"
+        CommandlineTokens.urlTokens("file:///x @list %2B* %2D*.png http://a.example/?>postfile:/x"
             + " http://b.example/#httrack-bundle=login localhost:8080/x"));
   }
 

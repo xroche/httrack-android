@@ -92,7 +92,9 @@ public final class CommandlineTokens {
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    if (address.startsWith("@") || address.contains(POST_TAG)) {
+    // A decoded %2D or %2B would make an address a scan rule.
+    if (address.startsWith("@") || address.contains(POST_TAG)
+        || (!isOptionLike(token) && isOptionLike(address))) {
       return false;
     }
     int letters = 0;
