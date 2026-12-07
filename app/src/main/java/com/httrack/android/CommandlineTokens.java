@@ -91,7 +91,8 @@ public final class CommandlineTokens {
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    if (address.startsWith("@") || address.contains(POST_TAG) || address.contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
+    if (address.startsWith("@") || address.contains(POST_TAG)
+        || address.contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
       return false;
     }
     int letters = 0;
