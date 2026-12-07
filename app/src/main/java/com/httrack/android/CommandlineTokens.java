@@ -3,6 +3,7 @@ package com.httrack.android;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Classifies engine commandline tokens; pure, Android-free, so it is unit-testable. */
 public final class CommandlineTokens {
@@ -87,14 +88,15 @@ public final class CommandlineTokens {
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
    * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
-   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX in an address
-   * and skips leading blanks first, so this does too.
+   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX and HTML
+   * entities in an address and skips leading blanks, so this decodes %XX and refuses entities.
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
     // A decoded %2D or %2B would make an address a scan rule.
     if (address.startsWith("@") || address.contains(POST_TAG)
-        || (!isOptionLike(token) && isOptionLike(address))) {
+        || (!isOptionLike(token) && isOptionLike(address))
+        || HTML_ENTITY.matcher(address).find()) {
       return false;
     }
     int letters = 0;
@@ -108,6 +110,9 @@ public final class CommandlineTokens {
     final String scheme = address.substring(0, letters).toLowerCase(Locale.ROOT);
     return scheme.equals("http") || scheme.equals("https") || scheme.equals("ftp");
   }
+
+  /** The engine also decodes HTML entities in a start URL, so &gt; or &#101; could hide one. */
+  private static final Pattern HTML_ENTITY = Pattern.compile("&[#A-Za-z0-9]+;");
 
   /** The engine's POSTTOK, which makes a start URL post data or a local file. */
   private static final String POST_TAG = "?>post";

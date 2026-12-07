@@ -100,6 +100,8 @@ public class ImportProfileHardeningTest {
     assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.filterTokens(
         "%66ile:///x fil%65:///x %46ILE://x %20file:///x %40list http://a.example/a%20b"
             + " http://a.example/?>postfile:/x http://a.example/%3F%3Epost:x"
-            + " http://a.example/#httrack-bundle=login"));
+            + " http://a.example/#httrack-bundle=login"
+            + " http://a.example/x&quest;&gt;postfile:/x fil&#101;:///x file&colon;///x"
+            + " http://a.example/x?&GT;post:x"));
   }
 }
