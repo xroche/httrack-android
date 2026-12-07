@@ -102,6 +102,7 @@ public class ImportProfileHardeningTest {
             + " http://a.example/?>postfile:/x http://a.example/%3F%3Epost:x"
             + " http://a.example/#httrack-bundle=login"
             + " http://a.example/x&quest;&gt;postfile:/x fil&#101;:///x file&colon;///x"
-            + " http://a.example/x?&GT;post:x"));
+            + " http://a.example/x?&GT;post:x"
+            + " http://file:///x file:\\\\/x %%366ile:///x"));
   }
 }

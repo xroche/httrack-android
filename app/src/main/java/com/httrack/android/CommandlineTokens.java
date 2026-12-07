@@ -88,15 +88,18 @@ public final class CommandlineTokens {
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
    * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
-   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX and HTML
-   * entities in an address and skips leading blanks, so this decodes %XX and refuses entities.
+   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX twice and HTML
+   * entities and skips leading blanks, so this decodes %XX until none is left and refuses
+   * entities.
    */
   static boolean isAllowedAddress(final String token) {
-    final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    // A decoded %2D or %2B would make an address a scan rule.
+    final String address = fullyDecoded(token).replaceFirst("^[\\x00- ]+", "");
+    // A decoded %2D or %2B would make an address a scan rule. The engine also reads
+    // http://file:/// as a local file, so file: anywhere is refused.
     if (address.startsWith("@") || address.contains(POST_TAG)
         || (!isOptionLike(token) && isOptionLike(address))
-        || HTML_ENTITY.matcher(address).find()) {
+        || HTML_ENTITY.matcher(address).find()
+        || address.toLowerCase(Locale.ROOT).contains("file:")) {
       return false;
     }
     int letters = 0;
@@ -121,7 +124,17 @@ public final class CommandlineTokens {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   }
 
-  /** TOKEN with each %XX turned into the character it codes, once, as the engine does. */
+  /** TOKEN decoded until no %XX is left, because the engine decodes a start URL twice. */
+  private static String fullyDecoded(final String token) {
+    String decoded = token;
+    for (String previous = null; !decoded.equals(previous);) {
+      previous = decoded;
+      decoded = percentDecoded(decoded);
+    }
+    return decoded;
+  }
+
+  /** TOKEN with each %XX turned into the character it codes, once. */
   private static String percentDecoded(final String token) {
     final StringBuilder out = new StringBuilder(token.length());
     for (int i = 0; i < token.length(); i++) {
