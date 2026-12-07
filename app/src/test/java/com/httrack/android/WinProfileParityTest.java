@@ -177,6 +177,13 @@ public class WinProfileParityTest {
     return null;
   }
 
+  /** The scan-rules field uses the filtering split, so -V cannot pass. */
+  @Test
+  public void theScanRulesFieldDropsOptions() {
+    assertEquals(Arrays.asList("+*.zip"),
+        emit(wiredMapper("WildCardFilters"), "-V touch +*.zip"));
+  }
+
   private static List<String> serializerKeys() {
     return TestSources.serializerKeys();
   }

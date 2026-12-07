@@ -309,7 +309,7 @@ public class OptionsMapper {
       new Pair<String, OptionMapper>("CurrentUrl", UrlSplit.INSTANCE),
       new Pair<String, OptionMapper>("CurrentAction",
           MultipleChoicesOption.ACTION),
-      new Pair<String, OptionMapper>("WildCardFilters", StringSplit.INSTANCE),
+      new Pair<String, OptionMapper>("WildCardFilters", FilterSplit.INSTANCE),
       new Pair<String, OptionMapper>("Depth",
           new CappedOption("r", Integer.MAX_VALUE - 1)),
       new Pair<String, OptionMapper>("ExtDepth", new SimpleOption("%e")),
@@ -925,6 +925,19 @@ public class OptionsMapper {
     @Override
     public void emit(final List<String> commandline, final String value) {
       commandline.addAll(CommandlineTokens.urlTokens(value));
+    }
+  }
+
+  /** Splits the scan-rules field and drops every option. */
+  public static class FilterSplit extends StringSplit {
+    /**
+     * An instance of the FilterSplit class.
+     */
+    public static final FilterSplit INSTANCE = new FilterSplit();
+
+    @Override
+    public void emit(final List<String> commandline, final String value) {
+      commandline.addAll(CommandlineTokens.filterTokens(value));
     }
   }
 
