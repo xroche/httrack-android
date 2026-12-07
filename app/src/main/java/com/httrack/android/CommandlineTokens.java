@@ -86,12 +86,12 @@ public final class CommandlineTokens {
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
    * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
-   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX in an address
-   * and skips leading blanks first, so this does too.
+   * hold ?>post, because ?>postfile: sends a local file, nor name a login bundle. The engine
+   * decodes %XX in an address and skips leading blanks first, so this does too.
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    if (address.startsWith("@") || address.contains(POST_TAG)) {
+    if (address.startsWith("@") || address.contains(POST_TAG) || address.contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
       return false;
     }
     int letters = 0;
