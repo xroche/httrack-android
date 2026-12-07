@@ -91,6 +91,7 @@ static void clearWorkerFaultWatchdog(void) {
 
 #include "htslibjni.h"
 #include "htslibjni-private.h"
+#include "htslibjni-transfers.h"
 
 /* fine-grained stats */
 #define GENERATE_FINE_STATS 1
@@ -819,37 +820,6 @@ JNICALL void Java_com_httrack_android_jni_HTTrackLib_free(JNIEnv* env, jobject o
   }
 }
 
-/* Rows shown per refresh. The rows themselves are large, so they live on the heap. */
-#define TRANSFERS_MAX 32
-
-/* The UI state of a transfer, and its display priority in *priority: receiving first, then
-   requests, then finished slots. STATE_NONE hides it. */
-static hts_state_id_t transfer_state(hts_transfer_state st, int *priority) {
-  switch (st) {
-  case HTS_TRANSFER_RECEIVE:
-    *priority = 0;
-    return STATE_RECEIVE;
-  case HTS_TRANSFER_REQUEST:
-    *priority = 1;
-    return STATE_RECEIVE;
-  case HTS_TRANSFER_CONNECTING:
-    *priority = 1;
-    return STATE_CONNECTING;
-  case HTS_TRANSFER_DNS:
-    *priority = 1;
-    return STATE_DNS;
-  case HTS_TRANSFER_FTP:
-    *priority = 1;
-    return STATE_FTP;
-  case HTS_TRANSFER_DONE:
-    *priority = 2;
-    return STATE_READY;
-  default:
-    *priority = 3;
-    return STATE_NONE;
-  }
-}
-
 static jobject build_stats(jni_context_t *const t, httrackp * opt,
   int lien_n, int lien_tot, int stat_time, const hts_stat_struct * stats) {
   hts_state_t state[TRANSFERS_MAX];
@@ -900,7 +870,7 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
   COPY_(lien_tot, linksTotal);
   COPY_(stat_time, elapsedTime);
 
-  /* Collect individual stats: the slot the engine waits on first, then by priority. */
+  /* Collect individual stats. The rows are large, so they live on the heap. */
   rows = hts_get_transfers(opt, t->transfers, t->transfers_cap, sizeof(hts_transfer));
   /* Grow, because idle and finished slots could otherwise crowd out the receiving ones. */
   if (rows > (int) t->transfers_cap) {
@@ -916,22 +886,7 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
   } else if (rows > (int) t->transfers_cap) {
     rows = (int) t->transfers_cap;
   }
-  {
-    int pass;
-    for(pass = -1 ; pass < 3 ; pass++) {
-      int i;
-      for(i = 0 ; i < rows && index < TRANSFERS_MAX ; i++) {
-        const hts_transfer *const tr = &t->transfers[i];
-        int priority;
-        const hts_state_id_t id = transfer_state(tr->state, &priority);
-        if (id != STATE_NONE && (tr->current ? -1 : priority) == pass) {
-          state[index].index = (size_t) i;
-          state[index].state = id;
-          index++;
-        }
-      }
-    }
-  }
+  index = select_transfers(t->transfers, rows, state);
 
   if (GENERATE_FINE_STATS) {
     size_t i;

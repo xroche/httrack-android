@@ -126,21 +126,6 @@ typedef struct jni_context_t {
   size_t transfers_cap;
 } jni_context_t;
 
-typedef enum hts_state_id_t {
-  STATE_NONE = 0,
-  STATE_RECEIVE,
-  STATE_CONNECTING,
-  STATE_DNS,
-  STATE_FTP,
-  STATE_READY,
-  STATE_MAX
-} hts_state_id_t;
-
-typedef struct hts_state_t {
-  size_t index;
-  hts_state_id_t state;
-} hts_state_t;
-
 /* Sanitize server-controlled bytes to well-formed modified UTF-8 (invalid sequences, including
    4-byte forms, become '?'), so hostile input cannot reach NewStringUTF, which aborts under
    CheckJNI. Caller frees the result. */
