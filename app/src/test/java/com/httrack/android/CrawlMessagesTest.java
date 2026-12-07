@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
 
-/** CrawlRun.Messages carries six strings of one type, so a swapped pair compiles and only shows
+/** CrawlRun.Messages carries seven strings of one type, so a swapped pair compiles and only shows
  *  up as the wrong sentence on a phone. Each field is pinned to the resource that fills it and to
  *  the parameter that assigns it. */
 public class CrawlMessagesTest {
@@ -18,7 +18,8 @@ public class CrawlMessagesTest {
       { "selfContainedConflict", "R.string.self_contained_conflict" },
       { "alreadyInProgress", "R.string.mirror_already_in_progress" },
       { "engineFaulted", "R.string.engine_faulted" },
-      { "mirrorFinished", "R.string.mirror_finished" } };
+      { "mirrorFinished", "R.string.mirror_finished" },
+      { "optionRefused", "R.string.option_refused" } };
 
   private static String source(final String name) throws IOException {
     return TestSources.withoutCommentsAndStrings(TestSources.javaSource(name));

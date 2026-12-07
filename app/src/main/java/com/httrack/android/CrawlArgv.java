@@ -59,17 +59,45 @@ final class CrawlArgv {
       if (out.length() != 0) {
         out.append(' ');
       }
-      if (HEADER_OPTION.equals(option)) {
-        out.append("***");
-      } else if (TARGET_OPTION.equals(option) || arg.startsWith("-")) {
-        out.append(arg);
-      } else {
-        // Up to the LAST '@' of each run, because the engine reads that one as the end of the
-        // userinfo and a password may itself contain '@'.
-        out.append(arg.replaceAll("[^/\\s]*@", "***@"));
-      }
+      out.append(redactedWord(option, arg));
       option = arg;
     }
     return out.toString();
+  }
+
+  /** Blank out the credentials in WORD, which follows the word PREVIOUS. */
+  private static String redactedWord(final String previous, final String word) {
+    if (HEADER_OPTION.equals(previous)) {
+      return "***";
+    } else if (TARGET_OPTION.equals(previous) || word.startsWith("-")) {
+      return word;
+    }
+    // Up to the LAST '@' of each run, because the engine reads that one as the end of the
+    // userinfo and a password may itself contain '@'.
+    return word.replaceAll("[^/\\s]*@", "***@");
+  }
+
+  /** The longest word refusedWord() shows, because the engine also refuses a too-long word. */
+  static final int SHOWN_WORD_MAX = 64;
+
+  /**
+   * Blank out the credentials in the word the engine refused, and cut it to SHOWN_WORD_MAX
+   * characters.
+   *
+   * @param argv
+   *          the argv as handed to the engine
+   * @param index
+   *          the index the engine named
+   * @return the word to put in the message
+   */
+  static String refusedWord(final String[] argv, final int index) {
+    final String word = redactedWord(index > 0 ? argv[index - 1] : "", argv[index]);
+    if (word.length() <= SHOWN_WORD_MAX) {
+      return word;
+    }
+    // Never cut a surrogate pair in two.
+    final int cut = Character.isHighSurrogate(word.charAt(SHOWN_WORD_MAX - 1))
+        ? SHOWN_WORD_MAX - 1 : SHOWN_WORD_MAX;
+    return word.substring(0, cut) + "\u2026";
   }
 }

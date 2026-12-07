@@ -654,6 +654,81 @@ JNICALL jint Java_com_httrack_android_jni_HTTrackLib_getCustomHeaderVerdict(JNIE
   return verdict;
 }
 
+/* Free the first ARGC words of ARGV, then ARGV. */
+static void freeArgv(char **argv, int argc) {
+  int i;
+
+  for (i = 0; i < argc; i++) {
+    free(argv[i]);
+  }
+  free(argv);
+}
+
+/* A copy of the String[] ARRAY of ARGC words, with a NULL after the last one, or
+ * NULL with an exception pending. Free it with freeArgv(). */
+static char **newArgv(JNIEnv* env, jobjectArray array, int argc) {
+  char **const argv = (char**) calloc(argc + 1, sizeof(char*));
+  int i;
+
+  if (array == NULL) {
+    throwNPException(env, "null argv");
+    free(argv);
+    return NULL;
+  } else if (argv == NULL) {
+    throwRuntimeException(env, "not enough native memory for the argv");
+    return NULL;
+  }
+  for (i = 0; i < argc; i++) {
+    jstring str = (jstring) (*env)->GetObjectArrayElement(env, array, i);
+    const char *utf = str != NULL ? (*env)->GetStringUTFChars(env, str, NULL) : NULL;
+
+    if (utf != NULL) {
+      argv[i] = strdup(utf);
+      (*env)->ReleaseStringUTFChars(env, str, utf);
+    }
+    /* Deleted word by word, because the local reference table holds about 512. */
+    if (str != NULL) {
+      (*env)->DeleteLocalRef(env, str);
+    }
+    if (argv[i] == NULL) {
+      if (!(*env)->ExceptionCheck(env)) {
+        if (str == NULL) {
+          throwNPException(env, "null argv word");
+        } else {
+          throwRuntimeException(env, "not enough native memory for the argv");
+        }
+      }
+      freeArgv(argv, i);
+      return NULL;
+    }
+  }
+  return argv;
+}
+
+JNICALL jint Java_com_httrack_android_jni_HTTrackLib_checkArgv(JNIEnv* env,
+                                                              jclass clazz,
+                                                              jobjectArray oargs) {
+  const int argc = oargs != NULL ? (*env)->GetArrayLength(env, oargs) : 0;
+  char **argv;
+  int bad_index = -1;
+
+  UNUSED(clazz);
+  /* After a fault, main() refuses the run itself. */
+  if (engineFaulted) {
+    return -1;
+  }
+  argv = newArgv(env, oargs, argc);
+  if (argv != NULL) {
+    const hts_live_result verdict = hts_check_argv(argc, argv, &bad_index);
+
+    if (verdict != HTS_LIVE_OK && bad_index < 0) {
+      error("the engine could not check the argv, so main() will judge it");
+    }
+    freeArgv(argv, argc);
+  }
+  return bad_index;
+}
+
 /* A new HTTrackLib.LoginBundle, or NULL with the exception pending. Looked up
  * here rather than cached, because one login writes one bundle. */
 static jobject newLoginBundle(JNIEnv* env, jstring url, jint cookies, jint hosts) {
@@ -1183,14 +1258,12 @@ Java_com_httrack_android_jni_HTTrackLib_buildTopIndex(JNIEnv* env, jclass clazz,
 jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
   HTTrackLib_context *const context = getNativeOpt(env, object);
   const int argc =
-      object != NULL ? (*env)->GetArrayLength(env, stringArray) : 0;
-  const size_t argv_size = (argc + 1) * sizeof(char*);
-  char **const argv = (char**) malloc(argv_size);
+      stringArray != NULL ? (*env)->GetArrayLength(env, stringArray) : 0;
+  char **const argv = newArgv(env, stringArray, argc);
 
   debug("calling HTTrackLib_main");
 
   if (argv != NULL) {
-    int i;
     int code = -1;
     int already_running = 0;
     struct jni_context_t t;
@@ -1204,18 +1277,6 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
     /* Create options and reference it */
     MUTEX_LOCK(context->lock);
     if (context->opt == NULL) {
-      /* Create array */
-      for (i = 0; i < argc; i++) {
-        /* Note: a local reference is created here */
-        jstring str = (jstring)(*env)->GetObjectArrayElement(env, stringArray,
-            i);
-        const char * const utf_string = (*env)->GetStringUTFChars(env, str, 0);
-        argv[i] = strdup(utf_string != NULL ? utf_string : "");
-        (*env)->ReleaseStringUTFChars(env, str, utf_string);
-        (*env)->DeleteLocalRef(env, str);
-      }
-      argv[i] = NULL;
-
       /* Create opt tab */
       context->opt = hts_create_opt();
       context->stop = 0;
@@ -1262,12 +1323,6 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
       context->opt = NULL;
       context->stop = 0;
       MUTEX_UNLOCK(context->lock);*/
-
-      /* Cleanup */
-      for (i = 0; i < argc; i++) {
-        free(argv[i]);
-      }
-      free(argv);
     } else {
       if (already_running) {
         throwRuntimeException(env, "an instance of httrack is already running");
@@ -1275,6 +1330,7 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
         throwRuntimeException(env, "not enough native memory to create an httrack context");
       }
     }
+    freeArgv(argv, argc);
     free(t.transfers);
 
     /* A callback threw: the engine aborted, and hts_main2 returns the same 0 as
@@ -1301,10 +1357,6 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
     /* Return exit code. */
     return code;
   } else {
-    char format[256];
-    snprintf(format, sizeof(format), "not enough native memory (%d bytes)",
-             (int) argv_size);
-    throwRuntimeException(env, format);
     return -1;
   }
 }

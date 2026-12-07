@@ -95,6 +95,55 @@ public class CrawlArgvTest {
         source.contains("printArray(cargs)"));
   }
 
+  /** The refused word goes on screen, so it gets the log's redaction and a length cap. */
+  @Test
+  public void theRefusedWordIsRedactedAndCut() {
+    final String target = "/storage/emulated/0/HTTrack/me@home";
+    final String[] argv = { "httrack", "-O1", target, "-%X", "Cookie: secret",
+        "http://user:pass@example.com/",
+        "--footer=" + new String(new char[2000]).replace('\0', 'x') };
+    assertEquals(target, CrawlArgv.refusedWord(argv, 2));
+    assertEquals("***", CrawlArgv.refusedWord(argv, 4));
+    assertEquals("http://***@example.com/", CrawlArgv.refusedWord(argv, 5));
+    final String cut = CrawlArgv.refusedWord(argv, 6);
+    assertEquals(CrawlArgv.SHOWN_WORD_MAX + 1, cut.length());
+    assertTrue(cut, cut.startsWith("--footer=xxx") && cut.endsWith("x\u2026"));
+    final String fits = new String(new char[CrawlArgv.SHOWN_WORD_MAX]).replace('\0', 'y');
+    assertEquals(fits, CrawlArgv.refusedWord(new String[] { "httrack", fits }, 1));
+    assertEquals(fits + "\u2026",
+        CrawlArgv.refusedWord(new String[] { "httrack", fits + "y" }, 1));
+  }
+
+  /** Half a surrogate pair would show as a broken glyph. */
+  @Test
+  public void theCutKeepsSurrogatePairsWhole() {
+    final String word = "--footer=" + new String(new char[CrawlArgv.SHOWN_WORD_MAX - 10])
+        .replace('\0', 'x') + "\uD83D\uDE00\uD83D\uDE00";
+    final String cut = CrawlArgv.refusedWord(new String[] { "httrack", word }, 1);
+    assertEquals(word.substring(0, CrawlArgv.SHOWN_WORD_MAX - 1) + "\u2026", cut);
+  }
+
+  /** A refused argv must stop the run before it counts as run, or the user gets its bare -1 and
+   *  the project a resume marker for a run that never happened. */
+  @Test
+  public void theRunChecksTheArgvBeforeTheEngineStarts() throws IOException {
+    final String source = TestSources.withoutCommentsAndStrings(
+        TestSources.javaSource("CrawlRun")).replaceAll("\\s+", " ");
+    final int check = source.indexOf("final int refusedIndex = HTTrackLib.checkArgv(cargs);"
+        + " if (refusedIndex >= 0) { throw new IOException(String.format(messages.optionRefused,"
+        + " CrawlArgv.refusedWord(cargs, refusedIndex))); }");
+    final int ran = source.indexOf("engineRan = true;");
+    assertTrue("CrawlRun must throw the redacted word when checkArgv names one", check != -1);
+    assertTrue("the check must come before the run counts as run", ran != -1 && check < ran);
+  }
+
+  /** Without its placeholder the message would drop the word it exists to name. */
+  @Test
+  public void theRefusalMessageNamesTheWord() throws IOException {
+    final String strings = TestSources.read(TestSources.resFile("values/strings.xml"));
+    assertTrue(strings.matches("(?s).*<string name=\"option_refused\">[^<]*%1\\$s[^<]*</string>.*"));
+  }
+
   private static void assertRedacted(final String expected, final String... argv) {
     assertEquals(expected, CrawlArgv.redacted(argv));
   }

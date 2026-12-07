@@ -69,16 +69,19 @@ final class CrawlRun implements HTTrackCallbacks, MirrorSession.Crawl {
     final String alreadyInProgress;
     final String engineFaulted;
     final String mirrorFinished;
+    /** The format takes the refused word as its one argument. */
+    final String optionRefused;
 
     Messages(final String creatingProject, final String startingMirror,
         final String selfContainedConflict, final String alreadyInProgress,
-        final String engineFaulted, final String mirrorFinished) {
+        final String engineFaulted, final String mirrorFinished, final String optionRefused) {
       this.creatingProject = creatingProject;
       this.startingMirror = startingMirror;
       this.selfContainedConflict = selfContainedConflict;
       this.alreadyInProgress = alreadyInProgress;
       this.engineFaulted = engineFaulted;
       this.mirrorFinished = mirrorFinished;
+      this.optionRefused = optionRefused;
     }
   }
 
@@ -212,6 +215,11 @@ final class CrawlRun implements HTTrackCallbacks, MirrorSession.Crawl {
           CrawlArgv.build(HTTrackActivity.isIPv6Enabled(), target.getAbsolutePath(), options),
           owner.resumesInterrupted());
       Log.v(getClass().getSimpleName(), "starting engine: " + CrawlArgv.redacted(cargs));
+      final int refusedIndex = HTTrackLib.checkArgv(cargs);
+      if (refusedIndex >= 0) {
+        throw new IOException(String.format(messages.optionRefused,
+            CrawlArgv.refusedWord(cargs, refusedIndex)));
+      }
 
       // Serialize settings
       owner.serializeProfile(outLock.getChannel(), profile);
