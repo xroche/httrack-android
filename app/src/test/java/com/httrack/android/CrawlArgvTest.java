@@ -108,6 +108,10 @@ public class CrawlArgvTest {
     final String cut = CrawlArgv.refusedWord(argv, 6);
     assertEquals(CrawlArgv.SHOWN_WORD_MAX + 1, cut.length());
     assertTrue(cut, cut.startsWith("--footer=xxx") && cut.endsWith("x\u2026"));
+    final String fits = new String(new char[CrawlArgv.SHOWN_WORD_MAX]).replace('\0', 'y');
+    assertEquals(fits, CrawlArgv.refusedWord(new String[] { "httrack", fits }, 1));
+    assertEquals(fits + "\u2026",
+        CrawlArgv.refusedWord(new String[] { "httrack", fits + "y" }, 1));
   }
 
   /** Half a surrogate pair would show as a broken glyph. */
@@ -119,17 +123,25 @@ public class CrawlArgvTest {
     assertEquals(word.substring(0, CrawlArgv.SHOWN_WORD_MAX - 1) + "\u2026", cut);
   }
 
-  /** A refused argv must stop the run before the engine starts, or the user gets its bare -1. */
+  /** A refused argv must stop the run before it counts as run, or the user gets its bare -1 and
+   *  the project a resume marker for a run that never happened. */
   @Test
   public void theRunChecksTheArgvBeforeTheEngineStarts() throws IOException {
     final String source = TestSources.withoutCommentsAndStrings(
         TestSources.javaSource("CrawlRun")).replaceAll("\\s+", " ");
     final int check = source.indexOf("final int refusedIndex = HTTrackLib.checkArgv(cargs);"
-        + " if (refusedIndex >= 0) { throw new IOException(");
-    final int started = source.indexOf("advance(MirrorSession.Event.ENGINE_STARTED)");
-    assertTrue("CrawlRun must throw when checkArgv names a word", check != -1);
-    assertTrue("the check must come before the run is recorded as started",
-        started != -1 && check < started);
+        + " if (refusedIndex >= 0) { throw new IOException(String.format(messages.optionRefused,"
+        + " CrawlArgv.refusedWord(cargs, refusedIndex))); }");
+    final int ran = source.indexOf("engineRan = true;");
+    assertTrue("CrawlRun must throw the redacted word when checkArgv names one", check != -1);
+    assertTrue("the check must come before the run counts as run", ran != -1 && check < ran);
+  }
+
+  /** Without its placeholder the message would drop the word it exists to name. */
+  @Test
+  public void theRefusalMessageNamesTheWord() throws IOException {
+    final String strings = TestSources.read(TestSources.resFile("values/strings.xml"));
+    assertTrue(strings.matches("(?s).*<string name=\"option_refused\">[^<]*%1\\$s[^<]*</string>.*"));
   }
 
   private static void assertRedacted(final String expected, final String... argv) {
