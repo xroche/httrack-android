@@ -66,7 +66,9 @@ public final class CommandlineTokens {
   }
 
   /** Would the engine read TOKEN as an option rather than as a scan rule or an address? */
-  static boolean isReadAsOption(final String token) {
+  static boolean isReadAsOption(final String raw) {
+    // The engine reads a leading -& as -% before it looks at the word.
+    final String token = raw.startsWith("-&") ? "-%" + raw.substring(2) : raw;
     if (token.equals("+")) {
       return true;
     } else if (!token.startsWith("-")) {

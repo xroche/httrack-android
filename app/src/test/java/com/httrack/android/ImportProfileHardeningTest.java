@@ -70,6 +70,8 @@ public class ImportProfileHardeningTest {
     assertEquals(Arrays.asList("+*.zip", "http://a/"),
         CommandlineTokens.filterTokens("-r5 +*.zip http://a/"));
     assertEquals(Arrays.asList("-www.x.com"), CommandlineTokens.filterTokens("-O -www.x.com"));
+    // -& is -% to the engine, so -&c0.5V is a rate then -V.
+    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens("-&c0.5V touch"));
     // Only one word goes as the value.
     assertEquals(Arrays.asList("www.ok.example"),
         CommandlineTokens.filterTokens("-V touch www.ok.example"));
