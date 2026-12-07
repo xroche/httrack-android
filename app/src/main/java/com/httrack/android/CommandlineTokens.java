@@ -85,12 +85,13 @@ public final class CommandlineTokens {
 
   /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
-   * with '@', nor name a scheme but http, https or ftp, because file: reads a local file. The
-   * engine decodes %XX in an address and skips leading blanks first, so this does too.
+   * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
+   * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX in an address
+   * and skips leading blanks first, so this does too.
    */
   static boolean isAllowedAddress(final String token) {
     final String address = percentDecoded(token).replaceFirst("^[\\x00- ]+", "");
-    if (address.startsWith("@")) {
+    if (address.startsWith("@") || address.contains(POST_TAG)) {
       return false;
     }
     int letters = 0;
@@ -103,6 +104,9 @@ public final class CommandlineTokens {
     final String scheme = address.substring(0, letters).toLowerCase(Locale.ROOT);
     return scheme.equals("http") || scheme.equals("https") || scheme.equals("ftp");
   }
+
+  /** The engine's POSTTOK, which makes a start URL post data or a local file. */
+  private static final String POST_TAG = "?>post";
 
   private static boolean isAsciiLetter(final char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');

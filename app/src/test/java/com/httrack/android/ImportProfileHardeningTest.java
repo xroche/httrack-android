@@ -90,6 +90,7 @@ public class ImportProfileHardeningTest {
   @Test
   public void dropsEncodedLocalAddresses() {
     assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.filterTokens(
-        "%66ile:///x fil%65:///x %46ILE:x %20file:///x %40list http://a.example/a%20b"));
+        "%66ile:///x fil%65:///x %46ILE:x %20file:///x %40list http://a.example/a%20b"
+            + " http://a.example/?>postfile:/x http://a.example/%3F%3Epost:x"));
   }
 }
