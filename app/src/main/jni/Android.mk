@@ -122,7 +122,7 @@ LOCAL_C_INCLUDES := $(LOCAL_PATH)/httrack/src	\
 	$(LOCAL_PATH)/include
 LOCAL_SHARED_LIBRARIES := libhttrack
 LOCAL_LDLIBS := -llog
-LOCAL_CFLAGS := -O3 -g -funwind-tables -DHAVE_CONFIG_H -DHTS_INTERNAL_BUILD \
+LOCAL_CFLAGS := -O3 -g -funwind-tables -DHAVE_CONFIG_H \
 	-W -Wall -Wextra -Werror -Wno-unused-parameter
 LOCAL_CFLAGS += $(RB_PREFIX_MAP)
 include $(BUILD_SHARED_LIBRARY)

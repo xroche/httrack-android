@@ -34,13 +34,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <android/log.h>
 
-#include "htsglobal.h"
-#include "htsbase.h"
-#include "htsopt.h"
 #include "httrack-library.h"
 #include "htsdefines.h"
-#include "htscore.h"
-#include "htsthread.h"
 
 #define USE_COFFEECATCH
 
@@ -807,35 +802,60 @@ JNICALL void Java_com_httrack_android_jni_HTTrackLib_free(JNIEnv* env, jobject o
   if (context != NULL) {
     setNativeOpt(env, object, NULL);
     pthread_mutex_destroy(&context->lock);
+    /* A non-NULL opt means hts_main2() ran on it, which hts_wait_stopped() needs: main()
+       creates the opt right before that call. */
     if (context->opt != NULL) {
-      /* This should never hapend */
       if (!hts_has_stopped(context->opt)) {
-        const int timeout = 50;  /* Wait at most 5 seconds */
-        int i;
         error("HTTrack thread is still running but the object is finalized, stopping running thread!");
-        for(i = 0 ; i < timeout && !hts_has_stopped(context->opt) ; i++) {
-          hts_request_stop(context->opt, 1);
-          usleep(/* us ; 1/10s */100000);
-        }
-        assert(hts_has_stopped(context->opt));
-        debug("HTTrack thread has now ended");
-      } else {
-        debug("HTTrack thread has ended");
+        (void) hts_request_stop(context->opt, 1);
       }
-      debug("freeing 'opt' structure");
-      hts_free_opt(context->opt);
+      if (hts_wait_stopped(context->opt, 5000)) {
+        hts_free_opt(context->opt);
+      } else {
+        error("the engine did not stop: leaking its context rather than freeing it under it");
+      }
       context->opt = NULL;
     }
     free(context);
   }
 }
 
+/* Rows hts_get_transfers() copies per tick; each is about 9 KB, so they live on the heap. */
+#define TRANSFERS_MAX 32
+
+/* The UI state of a transfer, and its display priority in *priority: receiving first, then
+   requests, then finished slots. STATE_NONE hides it. */
+static hts_state_id_t transfer_state(hts_transfer_state st, int *priority) {
+  switch (st) {
+  case HTS_TRANSFER_RECEIVE:
+    *priority = 0;
+    return STATE_RECEIVE;
+  case HTS_TRANSFER_REQUEST:
+    *priority = 1;
+    return STATE_RECEIVE;
+  case HTS_TRANSFER_CONNECTING:
+    *priority = 1;
+    return STATE_CONNECTING;
+  case HTS_TRANSFER_DNS:
+    *priority = 1;
+    return STATE_DNS;
+  case HTS_TRANSFER_FTP:
+    *priority = 1;
+    return STATE_FTP;
+  case HTS_TRANSFER_DONE:
+    *priority = 2;
+    return STATE_READY;
+  default:
+    *priority = 3;
+    return STATE_NONE;
+  }
+}
+
 static jobject build_stats(jni_context_t *const t, httrackp * opt,
-  lien_back * back, int back_max, int back_index, int lien_n,
-  int lien_tot, int stat_time, hts_stat_struct * stats) {
-#define STATE_MAX 32
-  hts_state_t state[STATE_MAX];
+  int lien_n, int lien_tot, int stat_time, const hts_stat_struct * stats) {
+  hts_state_t state[TRANSFERS_MAX];
   size_t index = 0;
+  int rows = 0;
 
   /* create stats object */
   jobject ostats = (*t->env)->NewObject(t->env, cls_HTTrackStats, cons_HTTrackStats);
@@ -881,68 +901,29 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
   COPY_(lien_tot, linksTotal);
   COPY_(stat_time, elapsedTime);
 
-  /* Collect individual stats */
-  if (back_index >= 0) {
-    const size_t index_max = STATE_MAX;
-    size_t k;
-    /* current links first */
-    for(k = 0, index = 0 ; k < 2 ; k++) {
-      /* priority (receive first, then requests, then ready slots) */
-      size_t j;
-      for(j = 0; j < 3 && index < index_max ; j++) {
-        size_t _i;
-        /* when k=0, just take first item (possibly being parsed) */
-        for(_i = k; _i < ( k == 0 ? 1 : (size_t) back_max ) && index < index_max; _i++) {        // no lien
-          const size_t i = (back_index + _i) % back_max;
-          /* active link */
-          if (back[i].status >= 0) {
-            /* Cleanup */
-            state[index].state = STATE_NONE;
-            state[index].code = 0;
-            state[index].message = NULL;
-
-            /* Check state */
-            switch (j) {
-            case 0:          // prioritaire
-              if (back[i].status > 0 && back[i].status < 99) {
-                state[index].state = STATE_RECEIVE;
-              }
-              break;
-            case 1:
-              if (back[i].status == STATUS_WAIT_HEADERS) {
-                state[index].state = STATE_RECEIVE;
-              } else if (back[i].status == STATUS_CONNECTING) {
-                state[index].state = STATE_CONNECTING;
-              } else if (back[i].status == STATUS_WAIT_DNS) {
-                state[index].state = STATE_DNS;
-              } else if (back[i].status == STATUS_FTP_TRANSFER) {
-                state[index].state = STATE_FTP;
-              }
-              break;
-            default:
-              if (back[i].status == STATUS_READY) {   // prêt
-                state[index].state = STATE_READY;
-                state[index].code = back[i].r.statuscode;
-                state[index].message = back[i].r.msg;
-              }
-              break;
-            }
-
-            /* Increment */
-            if (state[index].state != STATE_NONE) {
-              /* Take note of the offset */
-              state[index].index = i;
-
-              /* Next one */
-              index++;
-            }
-          }
+  /* Collect individual stats: the slot the engine waits on first, then by priority. */
+  if (t->transfers != NULL) {
+    rows = hts_get_transfers(opt, t->transfers, TRANSFERS_MAX, sizeof(hts_transfer));
+    rows = rows < 0 ? 0 : rows > TRANSFERS_MAX ? TRANSFERS_MAX : rows;
+  }
+  {
+    int pass;
+    for(pass = -1 ; pass < 3 ; pass++) {
+      int i;
+      for(i = 0 ; i < rows ; i++) {
+        const hts_transfer *const tr = &t->transfers[i];
+        int priority;
+        const hts_state_id_t id = transfer_state(tr->state, &priority);
+        if (id != STATE_NONE && (pass == -1 ? tr->current : !tr->current && priority == pass)) {
+          state[index].index = (size_t) i;
+          state[index].state = id;
+          index++;
         }
       }
     }
   }
 
-  if (GENERATE_FINE_STATS && back_index >= 0) {
+  if (GENERATE_FINE_STATS) {
     size_t i;
 
     /* Elements */
@@ -957,8 +938,7 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
 
     /* Fill */
     for(i = 0 ; i < index ; i++) {
-      /* Index to back[] */
-      const int index = state[i].index;
+      const hts_transfer *const tr = &t->transfers[state[i].index];
 
       /* Create item */
       jobject element =
@@ -979,26 +959,26 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
 } while(0)
 
       /* Fill item */
-      SET_ELEMENT_STRING(field_elt_address, back[index].url_adr);
-      SET_ELEMENT_STRING(field_elt_path, back[index].url_fil);
-      SET_ELEMENT_STRING(field_elt_filename, back[index].url_sav);
+      SET_ELEMENT_STRING(field_elt_address, tr->url_adr);
+      SET_ELEMENT_STRING(field_elt_path, tr->url_fil);
+      SET_ELEMENT_STRING(field_elt_filename, tr->url_sav);
       (*t->env)->SetBooleanField(t->env, element, field_elt_isUpdate,
-                                 back[index].is_update != 0);
+                                 tr->is_update != 0);
       (*t->env)->SetIntField(t->env, element, field_elt_state,
                              state[i].state);
       (*t->env)->SetIntField(t->env, element, field_elt_code,
-                             back[index].r.statuscode);
-      SET_ELEMENT_STRING(field_elt_message, back[index].r.msg);
+                             tr->statuscode);
+      SET_ELEMENT_STRING(field_elt_message, tr->msg);
       (*t->env)->SetBooleanField(t->env, element, field_elt_isNotModified,
-                                 back[index].r.notmodified != 0);
+                                 tr->not_modified != 0);
       (*t->env)->SetBooleanField(t->env, element, field_elt_isCompressed,
-                                 back[index].r.compressed!= 0);
+                                 tr->compressed != 0);
       (*t->env)->SetLongField(t->env, element, field_elt_size,
-                                 back[index].r.size);
+                                 tr->size_done);
       (*t->env)->SetLongField(t->env, element, field_elt_totalSize,
-                                 back[index].r.totalsize);
-      SET_ELEMENT_STRING(field_elt_mime, back[index].r.contenttype);
-      SET_ELEMENT_STRING(field_elt_charset, back[index].r.charset);
+                                 tr->size_total);
+      SET_ELEMENT_STRING(field_elt_mime, tr->mime);
+      SET_ELEMENT_STRING(field_elt_charset, tr->charset);
 
 #undef SET_ELEMENT_STRING
 
@@ -1034,8 +1014,7 @@ static int capturePendingException(jni_context_t *const t) {
 }
 
 static int htsshow_loop_internal(jni_context_t *t, httrackp * opt,
-  lien_back * back, int back_max, int back_index, int lien_n,
-  int lien_tot, int stat_time, hts_stat_struct * stats) {
+  int lien_n, int lien_tot, int stat_time, const hts_stat_struct * stats) {
   int code = 1;
 
   /* maximum number of objects on local frame */
@@ -1064,8 +1043,7 @@ static int htsshow_loop_internal(jni_context_t *t, httrackp * opt,
   if ((*t->env)->PushLocalFrame(t->env, capacity) == 0) {
     /* build stats object */
     if (stats != NULL) {
-      ostats = build_stats(t, opt, back, back_max, back_index, lien_n, lien_tot,
-                           stat_time, stats);
+      ostats = build_stats(t, opt, lien_n, lien_tot, stat_time, stats);
     } else {
       ostats = NULL;
     }
@@ -1112,8 +1090,7 @@ static int htsshow_loop(t_hts_callbackarg * carg, httrackp * opt,
   }
 
   /* pass to internal version */
-  return htsshow_loop_internal(t, opt, back, back_max, back_index,
-      lien_n, lien_tot, stat_time, stats);
+  return htsshow_loop_internal(t, opt, lien_n, lien_tot, stat_time, stats);
 }
 
 JNICALL jboolean
@@ -1256,6 +1233,7 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
     t.callbacks = (*env)->GetObjectField(env, object, field_callbacks);
     t.context = context;
     t.pendingException = NULL;
+    t.transfers = (hts_transfer*) malloc(TRANSFERS_MAX * sizeof(hts_transfer));
 
     /* Create options and reference it */
     MUTEX_LOCK(context->lock);
@@ -1285,7 +1263,7 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
     MUTEX_UNLOCK(context->lock);
 
     if (context->opt != NULL && !already_running) {
-      const hts_stat_struct* stats;
+      hts_mirror_stats stats;
 
       /* Rock'in! */
       code = hts_main2(argc, argv, context->opt);
@@ -1296,12 +1274,12 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
       MUTEX_UNLOCK(runningOptLock);
 
       /* Fetch last stats before cleaning up */
-      stats = hts_get_stats(context->opt);
-      assert(stats != NULL);
-      fprintf(stderr, "status code %d, %d errors, %d warnings\n",
-          code, stats->stat_errors, stats->stat_warnings);
-      (void) htsshow_loop_internal(&t, context->opt, NULL, 0, -1, 0, 0, 0,
-          (hts_stat_struct*) stats);
+      if (hts_get_stats_copy(context->opt, &stats, sizeof(stats)) == 1) {
+        fprintf(stderr, "status code %d, %d errors, %d warnings\n",
+            code, stats.stat.stat_errors, stats.stat.stat_warnings);
+        (void) htsshow_loop_internal(&t, context->opt, stats.lien_n, stats.lien_tot, 0,
+            &stats.stat);
+      }
 
       /* Raise error if suitable */
       if (code == -1 && t.pendingException == NULL) {
@@ -1331,6 +1309,7 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
         throwRuntimeException(env, "not enough native memory to create an httrack context");
       }
     }
+    free(t.transfers);
 
     /* A callback threw: the engine aborted, and hts_main2 returns the same 0 as
        a completed mirror, so the exception is the only honest outcome. */

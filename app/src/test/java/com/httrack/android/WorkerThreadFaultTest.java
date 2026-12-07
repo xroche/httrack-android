@@ -207,6 +207,6 @@ public class WorkerThreadFaultTest {
     final int ran = body.indexOf("hts_main2(");
     final int retracted = body.indexOf("runningOpt = NULL");
     assertTrue("the destructor frees the opt, so a worker must not still hold it",
-        ran != -1 && retracted > ran && retracted < body.indexOf("hts_get_stats("));
+        ran != -1 && retracted > ran && retracted < body.indexOf("hts_get_stats_copy("));
   }
 }

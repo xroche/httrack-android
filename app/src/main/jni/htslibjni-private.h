@@ -121,6 +121,8 @@ typedef struct jni_context_t {
   /* First exception a callback threw (global ref); non-NULL also gates the
      callbacks off until the engine has unwound. */
   jthrowable pendingException;
+  /* Scratch rows for hts_get_transfers(), or NULL if they could not be allocated. */
+  hts_transfer *transfers;
 } jni_context_t;
 
 typedef enum hts_state_id_t {
@@ -136,8 +138,6 @@ typedef enum hts_state_id_t {
 typedef struct hts_state_t {
   size_t index;
   hts_state_id_t state;
-  int code;
-  const char *message;
 } hts_state_t;
 
 /* Sanitize server-controlled bytes to well-formed modified UTF-8 (invalid sequences, including
