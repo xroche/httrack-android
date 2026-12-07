@@ -802,14 +802,13 @@ JNICALL void Java_com_httrack_android_jni_HTTrackLib_free(JNIEnv* env, jobject o
   if (context != NULL) {
     setNativeOpt(env, object, NULL);
     pthread_mutex_destroy(&context->lock);
-    /* A non-NULL opt means hts_main2() ran on it, which hts_wait_stopped() needs: main()
-       creates the opt right before that call. */
+    /* opt is set only once main() calls hts_main2(), which hts_wait_stopped() requires. */
     if (context->opt != NULL) {
       if (!hts_has_stopped(context->opt)) {
         error("HTTrack thread is still running but the object is finalized, stopping running thread!");
         (void) hts_request_stop(context->opt, 1);
       }
-      if (hts_wait_stopped(context->opt, 5000)) {
+      if (hts_wait_stopped(context->opt, 5000 /* ms */)) {
         hts_free_opt(context->opt);
       } else {
         error("the engine did not stop: leaking its context rather than freeing it under it");
@@ -820,7 +819,7 @@ JNICALL void Java_com_httrack_android_jni_HTTrackLib_free(JNIEnv* env, jobject o
   }
 }
 
-/* Rows hts_get_transfers() copies per tick; each is about 9 KB, so they live on the heap. */
+/* Rows shown per refresh. The rows themselves are large, so they live on the heap. */
 #define TRANSFERS_MAX 32
 
 /* The UI state of a transfer, and its display priority in *priority: receiving first, then
@@ -902,19 +901,30 @@ static jobject build_stats(jni_context_t *const t, httrackp * opt,
   COPY_(stat_time, elapsedTime);
 
   /* Collect individual stats: the slot the engine waits on first, then by priority. */
-  if (t->transfers != NULL) {
-    rows = hts_get_transfers(opt, t->transfers, TRANSFERS_MAX, sizeof(hts_transfer));
-    rows = rows < 0 ? 0 : rows > TRANSFERS_MAX ? TRANSFERS_MAX : rows;
+  rows = hts_get_transfers(opt, t->transfers, t->transfers_cap, sizeof(hts_transfer));
+  /* Grow, because idle and finished slots could otherwise crowd out the receiving ones. */
+  if (rows > (int) t->transfers_cap) {
+    hts_transfer *const grown = realloc(t->transfers, rows * sizeof(hts_transfer));
+    if (grown != NULL) {
+      t->transfers = grown;
+      t->transfers_cap = rows;
+      rows = hts_get_transfers(opt, t->transfers, t->transfers_cap, sizeof(hts_transfer));
+    }
+  }
+  if (rows < 0) {
+    rows = 0;
+  } else if (rows > (int) t->transfers_cap) {
+    rows = (int) t->transfers_cap;
   }
   {
     int pass;
     for(pass = -1 ; pass < 3 ; pass++) {
       int i;
-      for(i = 0 ; i < rows ; i++) {
+      for(i = 0 ; i < rows && index < TRANSFERS_MAX ; i++) {
         const hts_transfer *const tr = &t->transfers[i];
         int priority;
         const hts_state_id_t id = transfer_state(tr->state, &priority);
-        if (id != STATE_NONE && (pass == -1 ? tr->current : !tr->current && priority == pass)) {
+        if (id != STATE_NONE && (tr->current ? -1 : priority) == pass) {
           state[index].index = (size_t) i;
           state[index].state = id;
           index++;
@@ -1234,6 +1244,7 @@ jint HTTrackLib_main(JNIEnv* env, jobject object, jobjectArray stringArray) {
     t.context = context;
     t.pendingException = NULL;
     t.transfers = (hts_transfer*) malloc(TRANSFERS_MAX * sizeof(hts_transfer));
+    t.transfers_cap = t.transfers != NULL ? TRANSFERS_MAX : 0;
 
     /* Create options and reference it */
     MUTEX_LOCK(context->lock);

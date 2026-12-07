@@ -121,8 +121,9 @@ typedef struct jni_context_t {
   /* First exception a callback threw (global ref); non-NULL also gates the
      callbacks off until the engine has unwound. */
   jthrowable pendingException;
-  /* Scratch rows for hts_get_transfers(), or NULL if they could not be allocated. */
+  /* Rows for hts_get_transfers(), transfers_cap of them; NULL if allocation failed. */
   hts_transfer *transfers;
+  size_t transfers_cap;
 } jni_context_t;
 
 typedef enum hts_state_id_t {
