@@ -122,6 +122,16 @@ public class HTTrackLib {
    */
   public static native int getCustomHeaderVerdict(String headers, String line);
 
+  /**
+   * Which word of a command line would the engine refuse? Needs no engine and no root path, so
+   * it is safe to ask before a crawl.
+   *
+   * @param args the argv as main() would get it, program name first
+   * @return the index of the refused word, which is the option when its value is refused, or -1
+   *         when the engine takes the whole argv
+   */
+  public static native int checkArgv(String[] args);
+
   /** What the engine wrote for a browser login. */
   public static final class LoginBundle {
     /** The start URL to put in the address field, ending with the bundle's own suffix. */

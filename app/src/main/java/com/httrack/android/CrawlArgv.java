@@ -59,17 +59,39 @@ final class CrawlArgv {
       if (out.length() != 0) {
         out.append(' ');
       }
-      if (HEADER_OPTION.equals(option)) {
-        out.append("***");
-      } else if (TARGET_OPTION.equals(option) || arg.startsWith("-")) {
-        out.append(arg);
-      } else {
-        // Up to the LAST '@' of each run, because the engine reads that one as the end of the
-        // userinfo and a password may itself contain '@'.
-        out.append(arg.replaceAll("[^/\\s]*@", "***@"));
-      }
+      out.append(redacted(option, arg));
       option = arg;
     }
     return out.toString();
+  }
+
+  /** ARG with its credentials blanked out, given the word OPTION before it. */
+  private static String redacted(final String option, final String arg) {
+    if (HEADER_OPTION.equals(option)) {
+      return "***";
+    } else if (TARGET_OPTION.equals(option) || arg.startsWith("-")) {
+      return arg;
+    }
+    // Up to the LAST '@' of each run, because the engine reads that one as the end of the
+    // userinfo and a password may itself contain '@'.
+    return arg.replaceAll("[^/\\s]*@", "***@");
+  }
+
+  /** Longest word refusedWord() shows, because an over-long word is one of the refusals. */
+  static final int SHOWN_WORD_MAX = 64;
+
+  /**
+   * The word the engine refused, fit to show the user: credentials blanked out, cut to
+   * SHOWN_WORD_MAX characters.
+   *
+   * @param argv
+   *          the argv as handed to the engine
+   * @param index
+   *          the index the engine named
+   * @return the word to put in the message
+   */
+  static String refusedWord(final String[] argv, final int index) {
+    final String word = redacted(index > 0 ? argv[index - 1] : "", argv[index]);
+    return word.length() <= SHOWN_WORD_MAX ? word : word.substring(0, SHOWN_WORD_MAX) + "...";
   }
 }

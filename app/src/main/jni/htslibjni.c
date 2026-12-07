@@ -654,6 +654,48 @@ JNICALL jint Java_com_httrack_android_jni_HTTrackLib_getCustomHeaderVerdict(JNIE
   return verdict;
 }
 
+JNICALL jint Java_com_httrack_android_jni_HTTrackLib_checkArgv(JNIEnv* env,
+                                                              jclass clazz,
+                                                              jobjectArray oargs) {
+  const jsize argc = oargs != NULL ? (*env)->GetArrayLength(env, oargs) : 0;
+  jstring *const ostrings = (jstring*) calloc(argc + 1, sizeof(jstring));
+  const char **const argv = (const char**) calloc(argc + 1, sizeof(char*));
+  int bad_index = -1;
+  jsize i;
+
+  UNUSED(clazz);
+  if (oargs == NULL) {
+    throwNPException(env, "null argv");
+  } else if (ostrings == NULL || argv == NULL) {
+    throwRuntimeException(env, "not enough native memory to check the argv");
+  } else {
+    for (i = 0; i < argc; i++) {
+      ostrings[i] = (jstring) (*env)->GetObjectArrayElement(env, oargs, i);
+      if (ostrings[i] == NULL) {
+        throwNPException(env, "null argv word");
+        break;
+      }
+      argv[i] = (*env)->GetStringUTFChars(env, ostrings[i], NULL);
+      if (argv[i] == NULL) {
+        break;
+      }
+    }
+    if (i == argc && hts_check_argv(argc, (char**) argv, &bad_index) != HTS_LIVE_OK
+        && bad_index < 0) {
+      error("the engine could not check the argv, so main() will judge it");
+    }
+    for (i = 0; i < argc && ostrings[i] != NULL; i++) {
+      if (argv[i] != NULL) {
+        (*env)->ReleaseStringUTFChars(env, ostrings[i], argv[i]);
+      }
+      (*env)->DeleteLocalRef(env, ostrings[i]);
+    }
+  }
+  free(argv);
+  free(ostrings);
+  return bad_index;
+}
+
 /* A new HTTrackLib.LoginBundle, or NULL with the exception pending. Looked up
  * here rather than cached, because one login writes one bundle. */
 static jobject newLoginBundle(JNIEnv* env, jstring url, jint cookies, jint hosts) {

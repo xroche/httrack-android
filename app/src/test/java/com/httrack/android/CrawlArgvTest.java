@@ -95,6 +95,34 @@ public class CrawlArgvTest {
         source.contains("printArray(cargs)"));
   }
 
+  /** The refused word goes on screen, so it gets the log's redaction and a length cap. */
+  @Test
+  public void theRefusedWordIsRedactedAndCut() {
+    final String[] argv = { "httrack", "-O1", TARGET, "-%X", "Cookie: secret",
+        "http://user:pass@example.com/",
+        "--footer=" + new String(new char[2000]).replace('\0', 'x') };
+    assertEquals("-%X", CrawlArgv.refusedWord(argv, 3));
+    assertEquals("***", CrawlArgv.refusedWord(argv, 4));
+    assertEquals("http://***@example.com/", CrawlArgv.refusedWord(argv, 5));
+    final String cut = CrawlArgv.refusedWord(argv, 6);
+    assertEquals(CrawlArgv.SHOWN_WORD_MAX + "...".length(), cut.length());
+    assertTrue(cut, cut.startsWith("--footer=xxx") && cut.endsWith("x..."));
+    assertEquals(TARGET, CrawlArgv.refusedWord(argv, 2));
+  }
+
+  /** A refused argv must stop the run before the engine starts, or the user gets its bare -1. */
+  @Test
+  public void theRunChecksTheArgvBeforeTheEngineStarts() throws IOException {
+    final String source = TestSources.withoutCommentsAndStrings(
+        TestSources.javaSource("CrawlRun")).replaceAll("\\s+", " ");
+    final int check = source.indexOf("HTTrackLib.checkArgv(cargs)");
+    final int started = source.indexOf("advance(MirrorSession.Event.ENGINE_STARTED)");
+    final int main = source.indexOf("engine.main(cargs)");
+    assertTrue("CrawlRun must ask checkArgv", check != -1);
+    assertTrue("the check must come before the run is recorded as started",
+        started != -1 && check < started && started < main);
+  }
+
   private static void assertRedacted(final String expected, final String... argv) {
     assertEquals(expected, CrawlArgv.redacted(argv));
   }

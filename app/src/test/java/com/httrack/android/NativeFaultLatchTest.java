@@ -18,9 +18,9 @@ import org.junit.Test;
  *  file and held lock it faulted with. Every entry point back into it has to refuse from then on,
  *  and the app has to end the process rather than run on top of that. */
 public class NativeFaultLatchTest {
-  /** Entry points that may skip the latch: four that only read their arguments, and the load
+  /** Entry points that may skip the latch: five that only read their arguments, and the load
    *  hook that runs once before any of this. */
-  private static final Set<String> UNGUARDED = new TreeSet<String>(Arrays.asList(
+  private static final Set<String> UNGUARDED = new TreeSet<String>(Arrays.asList("checkArgv",
       "getAcceptPreset", "getCustomHeaderVerdict", "getFeatures", "getVersion", "initStatic"));
 
   private static final Pattern ENTRY_POINT = Pattern.compile(

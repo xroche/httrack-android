@@ -1590,7 +1590,8 @@ public class HTTrackActivity extends FragmentActivity {
         requireString(context, R.string.self_contained_conflict),
         requireString(context, R.string.mirror_already_in_progress),
         requireString(context, R.string.engine_faulted),
-        requireString(context, R.string.mirror_finished));
+        requireString(context, R.string.mirror_finished),
+        requireString(context, R.string.option_refused));
   }
 
   /* Read once per attach rather than per refresh, which the engine drives faster than the UI. */
