@@ -39,6 +39,70 @@ public final class CommandlineTokens {
     return out;
   }
 
+  /**
+   * Split a scan-rules field value into the rules and addresses it may pass on. An option typed
+   * there is dropped with the word after it, its likely value, as the engine's own winprofile
+   * reader does, because a tampered profile could otherwise pass -V and run a command.
+   */
+  public static List<String> filterTokens(final String value) {
+    final List<String> out = new ArrayList<String>();
+    if (value == null) {
+      return out;
+    }
+    boolean afterOption = false;
+    for (final String token : value.replaceAll("\\s+", " ").trim().split(" ")) {
+      final boolean option = isReadAsOption(token);
+      if (token.length() == 0 || (afterOption && !isOptionLike(token))) {
+        afterOption = false;
+      } else if (option) {
+        afterOption = true;
+      } else {
+        afterOption = false;
+        if (isAllowedAddress(token)) {
+          out.add(token);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Would the engine read TOKEN as an option rather than as a scan rule or an address? */
+  static boolean isReadAsOption(final String token) {
+    if (token.equals("+")) {
+      return true;
+    } else if (!token.startsWith("-")) {
+      return false;
+    } else if (token.length() == 1 || token.charAt(1) == '-') {
+      return true;
+    }
+    // The engine's hts_rule_would_be_read_as_opt(): a dot makes a host, unless a '%' is there.
+    if (token.indexOf('.') != -1 && token.indexOf('%') == -1) {
+      return false;
+    }
+    return token.indexOf('/') == -1 && token.indexOf('*') == -1;
+  }
+
+  /**
+   * May TOKEN, a scan rule or an address, go on the command line? An address may not start
+   * with '@', nor name a scheme but http, https or ftp, because file: reads a local file.
+   */
+  static boolean isAllowedAddress(final String token) {
+    if (isOptionLike(token)) {
+      return true;
+    } else if (token.startsWith("@")) {
+      return false;
+    }
+    int letters = 0;
+    while (letters < token.length() && Character.isLetter(token.charAt(letters))) {
+      letters++;
+    }
+    if (letters == token.length() || token.charAt(letters) != ':') {
+      return true;
+    }
+    final String scheme = token.substring(0, letters).toLowerCase(java.util.Locale.ROOT);
+    return scheme.equals("http") || scheme.equals("https") || scheme.equals("ftp");
+  }
+
   /** LINE as the engine receives it: inner runs of blanks collapsed, both ends trimmed. */
   public static String normalizeLine(final String line) {
     return line.replaceAll("\\s+", " ").trim();
