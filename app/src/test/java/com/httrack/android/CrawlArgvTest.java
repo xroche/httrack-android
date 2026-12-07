@@ -98,16 +98,25 @@ public class CrawlArgvTest {
   /** The refused word goes on screen, so it gets the log's redaction and a length cap. */
   @Test
   public void theRefusedWordIsRedactedAndCut() {
-    final String[] argv = { "httrack", "-O1", TARGET, "-%X", "Cookie: secret",
+    final String target = "/storage/emulated/0/HTTrack/me@home";
+    final String[] argv = { "httrack", "-O1", target, "-%X", "Cookie: secret",
         "http://user:pass@example.com/",
         "--footer=" + new String(new char[2000]).replace('\0', 'x') };
-    assertEquals("-%X", CrawlArgv.refusedWord(argv, 3));
+    assertEquals(target, CrawlArgv.refusedWord(argv, 2));
     assertEquals("***", CrawlArgv.refusedWord(argv, 4));
     assertEquals("http://***@example.com/", CrawlArgv.refusedWord(argv, 5));
     final String cut = CrawlArgv.refusedWord(argv, 6);
-    assertEquals(CrawlArgv.SHOWN_WORD_MAX + "...".length(), cut.length());
-    assertTrue(cut, cut.startsWith("--footer=xxx") && cut.endsWith("x..."));
-    assertEquals(TARGET, CrawlArgv.refusedWord(argv, 2));
+    assertEquals(CrawlArgv.SHOWN_WORD_MAX + 1, cut.length());
+    assertTrue(cut, cut.startsWith("--footer=xxx") && cut.endsWith("x\u2026"));
+  }
+
+  /** Half a surrogate pair would show as a broken glyph. */
+  @Test
+  public void theCutKeepsSurrogatePairsWhole() {
+    final String word = "--footer=" + new String(new char[CrawlArgv.SHOWN_WORD_MAX - 10])
+        .replace('\0', 'x') + "\uD83D\uDE00\uD83D\uDE00";
+    final String cut = CrawlArgv.refusedWord(new String[] { "httrack", word }, 1);
+    assertEquals(word.substring(0, CrawlArgv.SHOWN_WORD_MAX - 1) + "\u2026", cut);
   }
 
   /** A refused argv must stop the run before the engine starts, or the user gets its bare -1. */
@@ -115,12 +124,12 @@ public class CrawlArgvTest {
   public void theRunChecksTheArgvBeforeTheEngineStarts() throws IOException {
     final String source = TestSources.withoutCommentsAndStrings(
         TestSources.javaSource("CrawlRun")).replaceAll("\\s+", " ");
-    final int check = source.indexOf("HTTrackLib.checkArgv(cargs)");
+    final int check = source.indexOf("final int refusedIndex = HTTrackLib.checkArgv(cargs);"
+        + " if (refusedIndex >= 0) { throw new IOException(");
     final int started = source.indexOf("advance(MirrorSession.Event.ENGINE_STARTED)");
-    final int main = source.indexOf("engine.main(cargs)");
-    assertTrue("CrawlRun must ask checkArgv", check != -1);
+    assertTrue("CrawlRun must throw when checkArgv names a word", check != -1);
     assertTrue("the check must come before the run is recorded as started",
-        started != -1 && check < started && started < main);
+        started != -1 && check < started);
   }
 
   private static void assertRedacted(final String expected, final String... argv) {

@@ -123,12 +123,13 @@ public class HTTrackLib {
   public static native int getCustomHeaderVerdict(String headers, String line);
 
   /**
-   * Which word of a command line would the engine refuse? Needs no engine and no root path, so
-   * it is safe to ask before a crawl.
+   * Which word of a command line would the engine refuse? It needs no engine and no root path,
+   * so call it before a crawl.
    *
    * @param args the argv as main() would get it, program name first
-   * @return the index of the refused word, which is the option when its value is refused, or -1
-   *         when the engine takes the whole argv
+   * @return the index of the refused word (the option itself when its value is refused), or -1
+   *         when the engine accepts the argv, could not check it, or has faulted. main() then
+   *         judges the argv again.
    */
   public static native int checkArgv(String[] args);
 

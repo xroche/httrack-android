@@ -59,30 +59,30 @@ final class CrawlArgv {
       if (out.length() != 0) {
         out.append(' ');
       }
-      out.append(redacted(option, arg));
+      out.append(redactedWord(option, arg));
       option = arg;
     }
     return out.toString();
   }
 
-  /** ARG with its credentials blanked out, given the word OPTION before it. */
-  private static String redacted(final String option, final String arg) {
-    if (HEADER_OPTION.equals(option)) {
+  /** Blank out the credentials in WORD, which follows the word PREVIOUS. */
+  private static String redactedWord(final String previous, final String word) {
+    if (HEADER_OPTION.equals(previous)) {
       return "***";
-    } else if (TARGET_OPTION.equals(option) || arg.startsWith("-")) {
-      return arg;
+    } else if (TARGET_OPTION.equals(previous) || word.startsWith("-")) {
+      return word;
     }
     // Up to the LAST '@' of each run, because the engine reads that one as the end of the
     // userinfo and a password may itself contain '@'.
-    return arg.replaceAll("[^/\\s]*@", "***@");
+    return word.replaceAll("[^/\\s]*@", "***@");
   }
 
-  /** Longest word refusedWord() shows, because an over-long word is one of the refusals. */
+  /** The longest word refusedWord() shows, because the engine also refuses a too-long word. */
   static final int SHOWN_WORD_MAX = 64;
 
   /**
-   * The word the engine refused, fit to show the user: credentials blanked out, cut to
-   * SHOWN_WORD_MAX characters.
+   * Blank out the credentials in the word the engine refused, and cut it to SHOWN_WORD_MAX
+   * characters.
    *
    * @param argv
    *          the argv as handed to the engine
@@ -91,7 +91,13 @@ final class CrawlArgv {
    * @return the word to put in the message
    */
   static String refusedWord(final String[] argv, final int index) {
-    final String word = redacted(index > 0 ? argv[index - 1] : "", argv[index]);
-    return word.length() <= SHOWN_WORD_MAX ? word : word.substring(0, SHOWN_WORD_MAX) + "...";
+    final String word = redactedWord(index > 0 ? argv[index - 1] : "", argv[index]);
+    if (word.length() <= SHOWN_WORD_MAX) {
+      return word;
+    }
+    // Never cut a surrogate pair in two.
+    final int cut = Character.isHighSurrogate(word.charAt(SHOWN_WORD_MAX - 1))
+        ? SHOWN_WORD_MAX - 1 : SHOWN_WORD_MAX;
+    return word.substring(0, cut) + "\u2026";
   }
 }
