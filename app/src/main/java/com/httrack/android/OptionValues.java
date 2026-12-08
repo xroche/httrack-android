@@ -23,7 +23,6 @@ package com.httrack.android;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -41,10 +40,6 @@ public final class OptionValues {
 
   private static final Pattern patternPositive = Pattern
       .compile("^0*[1-9][0-9]*$");
-
-  /* The engine's profile reader takes blanks, a sign, then digits, and ignores the rest. */
-  private static final Pattern patternLeadingInt = Pattern
-      .compile("^[ \\t\\n\\x0B\\f\\r]*([-+]?)0*([0-9]+).*$", Pattern.DOTALL);
 
   /**
    * True if the value is a non-empty run of ASCII digits.
@@ -194,14 +189,27 @@ public final class OptionValues {
    * @return the number, saturated at the int range, or null when there is none
    */
   public static Integer leadingInt(final String value) {
-    final Matcher m = value != null ? patternLeadingInt.matcher(value) : null;
-    if (m == null || !m.matches()) {
+    if (value == null) {
       return null;
     }
-    final int sign = "-".equals(m.group(1)) ? -1 : 1;
-    final String digits = m.group(2);
-    return Integer.valueOf(digits.length() > 10 ? sign * Integer.MAX_VALUE
-        : (int) (sign * Math.min(Long.parseLong(digits), Integer.MAX_VALUE)));
+    // Blanks, a sign, then digits, and the rest ignored, as wp_parse_int.
+    int i = 0;
+    while (i < value.length() && " \t\n\u000b\f\r".indexOf(value.charAt(i)) >= 0) {
+      i++;
+    }
+    int sign = 1;
+    if (i < value.length() && (value.charAt(i) == '-' || value.charAt(i) == '+')) {
+      sign = value.charAt(i++) == '-' ? -1 : 1;
+    }
+    if (i == value.length() || value.charAt(i) < '0' || value.charAt(i) > '9') {
+      return null;
+    }
+    int n = 0;
+    for (; i < value.length() && value.charAt(i) >= '0' && value.charAt(i) <= '9'; i++) {
+      final int d = value.charAt(i) - '0';
+      n = n <= (Integer.MAX_VALUE - d) / 10 ? n * 10 + d : Integer.MAX_VALUE;
+    }
+    return Integer.valueOf(sign * n);
   }
 
   /**
