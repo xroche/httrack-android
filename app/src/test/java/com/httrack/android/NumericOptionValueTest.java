@@ -109,13 +109,20 @@ public class NumericOptionValueTest {
 
   @Test
   public void aMalformedValueIsDropped() {
-    for (final String value : new String[] { "5x", "1.", ".5", "1.2.3", " 5",
-        "5 ", "1e3", "0x10", "", null }) {
+    for (final String value : new String[] { "5x", "1.", ".5", "1.2.3", "\t5",
+        "5 x", "1e3", "0x10", " ", "", null }) {
       assertTrue("-r kept " + value, emit(new SimpleOption("r"), value)
           .isEmpty());
       assertTrue("-%c kept " + value,
           emit(new SimpleOption("%c", true), value).isEmpty());
     }
+  }
+
+  /** The engine's profile reader cuts the spaces around a number, and only spaces. */
+  @Test
+  public void spacesAroundANumberAreCut() {
+    assertEquals(Arrays.asList("-r5"), emit(new SimpleOption("r"), " 5 "));
+    assertEquals(Arrays.asList("-%c1.5"), emit(new SimpleOption("%c", true), "1.5 "));
   }
 
   /** The largest size the engine accepts as int64_t; one more overflows it. */

@@ -121,7 +121,7 @@ public class OptionsEmissionTest {
 
   @Test
   public void spiderToggleStaysSilentWhenUncheckedOrUnset() {
-    for (final String value : new String[] { "0", "2", "", null }) {
+    for (final String value : new String[] { "0", "", null }) {
       final List<String> cmd = new ArrayList<String>();
       new SimpleOptionFlag("%Z").emit(cmd, value);
       assertTrue(cmd.isEmpty());
@@ -197,6 +197,14 @@ public class OptionsEmissionTest {
       assertEquals(Arrays.asList("-Q"), emitLog("0", "0", typeFirst));
       assertEquals(Arrays.asList("-Q"), emitLog("0", "2", typeFirst));
     }
+  }
+
+  /* The engine reads a box holding no number as its default, which logs. */
+  @Test
+  public void anUnreadableLogBoxLogs() {
+    assertTrue(emitLog("", "0", false).isEmpty());
+    assertEquals(Arrays.asList("-Z"), emitLog("x", "2", false));
+    assertEquals(Arrays.asList("-z"), emitLog("2", "1", false));
   }
 
   @Test

@@ -180,4 +180,58 @@ public final class OptionValues {
     }
   }
 
+  /**
+   * Read a checkbox or list index as the engine's profile reader does. A box
+   * is ticked when this is not zero.
+   *
+   * @param value
+   *          The value, possibly null
+   * @return the number, saturated at the int range, or null when there is none
+   */
+  public static Integer leadingInt(final String value) {
+    if (value == null) {
+      return null;
+    }
+    // Blanks, a sign, then digits, and the rest ignored, as wp_parse_int.
+    int i = 0;
+    while (i < value.length() && " \t\n\u000b\f\r".indexOf(value.charAt(i)) >= 0) {
+      i++;
+    }
+    int sign = 1;
+    if (i < value.length() && (value.charAt(i) == '-' || value.charAt(i) == '+')) {
+      sign = value.charAt(i++) == '-' ? -1 : 1;
+    }
+    if (i == value.length() || value.charAt(i) < '0' || value.charAt(i) > '9') {
+      return null;
+    }
+    int n = 0;
+    for (; i < value.length() && value.charAt(i) >= '0' && value.charAt(i) <= '9'; i++) {
+      final int d = value.charAt(i) - '0';
+      n = n <= (Integer.MAX_VALUE - d) / 10 ? n * 10 + d : Integer.MAX_VALUE;
+    }
+    return Integer.valueOf(sign * n);
+  }
+
+  /**
+   * Cut the spaces, and only spaces, around a number, as the engine does.
+   *
+   * @param value
+   *          The value, possibly null
+   * @return the value without its outer spaces, or null
+   */
+  public static String trimSpaces(final String value) {
+    if (value == null) {
+      return null;
+    }
+    int start = 0;
+    int end = value.length();
+    while (start < end && value.charAt(start) == ' ') {
+      start++;
+    }
+    while (end > start && value.charAt(end - 1) == ' ') {
+      end--;
+    }
+    return value.substring(start, end);
+  }
+
 }

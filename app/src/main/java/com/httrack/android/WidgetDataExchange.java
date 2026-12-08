@@ -53,10 +53,12 @@ public class WidgetDataExchange {
     }
     if (view instanceof CheckBox) {
       final CheckBox checkbox = (CheckBox) view;
-      checkbox.setChecked("1".equalsIgnoreCase(value));
+      // Read as the crawl reads it, so the screen shows what will be sent.
+      final Integer box = OptionValues.leadingInt(value);
+      checkbox.setChecked(box != null && box.intValue() != 0);
     } else if (view instanceof RadioGroup) {
-      if (value != null && value.length() != 0) {
-        final int selected = Integer.parseInt(value);
+      final Integer selected = OptionValues.leadingInt(value);
+      if (selected != null) {
         final RadioGroup radio = (RadioGroup) view;
         final View child = radio.getChildAt(selected);
         if (child == null) {

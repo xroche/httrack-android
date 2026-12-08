@@ -10,9 +10,6 @@ final class CachePolicy {
   /** Action radio index of "Continue interrupted download". */
   static final int ACTION_CONTINUE = 0;
 
-  /** Cache checkbox value asking for no cache, which is the only one that emits anything. */
-  static final String CACHE_UNTICKED = "0";
-
   private CachePolicy() {
   }
 
@@ -27,14 +24,14 @@ final class CachePolicy {
    */
   static boolean emitsCacheOption(final String action,
       final String cachePreference) {
-    // The checkbox is compared as text because SimpleOptionFlag reads it that way.
-    return !isContinue(action) && CACHE_UNTICKED.equals(cachePreference);
+    final Integer box = OptionValues.leadingInt(cachePreference);
+    return !isContinue(action) && box != null && box.intValue() == 0;
   }
 
   /** Does the action select "Continue interrupted download"? */
   private static boolean isContinue(final String action) {
-    // MultipleChoicesOption picks -iC1 off the parsed index, so "00" is Continue as much as "0".
-    return OptionValues.isDigits(action)
-        && OptionValues.parseInt(action, -1) == ACTION_CONTINUE;
+    // Read as MultipleChoicesOption reads it, so " 0" is Continue as much as "0".
+    final Integer index = OptionValues.leadingInt(action);
+    return index != null && index.intValue() == ACTION_CONTINUE;
   }
 }

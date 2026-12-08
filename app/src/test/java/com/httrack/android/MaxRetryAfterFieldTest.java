@@ -123,7 +123,7 @@ public class MaxRetryAfterFieldTest {
         // The engine panics on the stray sign, so digits alone is not enough.
         "+60", "-1", "1.5",
         // -%J60s stores 60, then reads the leftover 's' as -s, weakening robots.txt.
-        "60s", " 60", "", null }) {
+        "60s", " ", "", null }) {
       assertEquals("the engine would mishandle " + value,
           new ArrayList<String>(), emit(value));
     }

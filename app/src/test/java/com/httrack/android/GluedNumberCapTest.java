@@ -42,15 +42,6 @@ public class GluedNumberCapTest {
     return bound.group(1).trim();
   }
 
-  private static String engineEnumValue(final String name) throws Exception {
-    final String header = TestSources.read(TestSources.engineFile("src/htsopt.h"));
-    final Matcher value =
-        Pattern.compile("(?<![A-Za-z0-9_])" + name + "\\b\\s*=\\s*(\\d+)")
-            .matcher(header);
-    assertTrue("the engine no longer defines " + name, value.find());
-    return value.group(1);
-  }
-
   @Test
   public void depthStopsOneShortOfIntMax() throws Exception {
     assertEquals("the engine moved the depth ceiling", "INT_MAX - 1",
@@ -80,8 +71,8 @@ public class GluedNumberCapTest {
   }
 
   /**
-   * The engine refuses -u above 2 and -s above HTS_ROBOTS_ALWAYS_STRICT. Both are
-   * radio groups, but an imported profile carries whatever it likes.
+   * The engine refuses -u above 2. It is a radio group, but an imported profile
+   * carries whatever it likes.
    */
   @Test
   public void anEnumeratedOptionStopsAtTheEnginesOwnCeiling() throws Exception {
@@ -89,14 +80,18 @@ public class GluedNumberCapTest {
         engineCeiling("check_type"));
     assertEquals("[-u2]", emit("CheckType", "2").toString());
     assertEquals("[]", emit("CheckType", "3").toString());
+  }
 
-    assertEquals("the engine moved the robots ceiling", "HTS_ROBOTS_ALWAYS_STRICT",
-        engineCeiling("robots"));
-    assertEquals("our -s ceiling is not the engine's",
-        engineEnumValue("HTS_ROBOTS_ALWAYS_STRICT"),
-        String.valueOf(OptionsMapper.MAX_ROBOTS));
-    assertEquals("[-s3]", emit("FollowRobotsTxt", "3").toString());
-    assertEquals("[]", emit("FollowRobotsTxt", "4").toString());
+  /** Past the three robots buttons, the engine keeps its default -s2. */
+  @Test
+  public void aRobotsIndexPastTheRadioSendsNothing() {
+    assertEquals("[-s0]", emit("FollowRobotsTxt", "0").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", "1").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", " +1x").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", "00000000001").toString());
+    assertEquals("[-s2]", emit("FollowRobotsTxt", "2").toString());
+    assertEquals("[]", emit("FollowRobotsTxt", "3").toString());
+    assertEquals("[]", emit("FollowRobotsTxt", "-1").toString());
   }
 
   /* -m is emitted at finish() from two fields, and MaxSizeHandler latches after
