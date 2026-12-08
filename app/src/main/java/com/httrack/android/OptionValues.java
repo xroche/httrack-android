@@ -23,6 +23,7 @@ package com.httrack.android;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -40,6 +41,10 @@ public final class OptionValues {
 
   private static final Pattern patternPositive = Pattern
       .compile("^0*[1-9][0-9]*$");
+
+  /* A sign and digits after blanks, as the engine's profile reader takes a number. */
+  private static final Pattern patternBox = Pattern
+      .compile("^[ \\t\\n\\x0B\\f\\r]*[-+]?([0-9]+).*$", Pattern.DOTALL);
 
   /**
    * True if the value is a non-empty run of ASCII digits.
@@ -178,6 +183,41 @@ public final class OptionValues {
     } catch (final NumberFormatException nfe) {
       return defaultValue;
     }
+  }
+
+  /**
+   * Is a checkbox ticked? The engine reads any number but zero as ticked, and
+   * text holding no number as the box's default.
+   *
+   * @param value
+   *          The value, possibly null
+   * @return whether it is ticked, or null when it holds no number
+   */
+  public static Boolean boxTicked(final String value) {
+    final Matcher m = value != null ? patternBox.matcher(value) : null;
+    if (m == null || !m.matches()) {
+      return null;
+    }
+    return Boolean.valueOf(!m.group(1).matches("0+"));
+  }
+
+  /**
+   * The value without its outer spaces, as the engine reads a number. Null
+   * stays null.
+   */
+  public static String trimSpaces(final String value) {
+    if (value == null) {
+      return null;
+    }
+    int start = 0;
+    int end = value.length();
+    while (start < end && value.charAt(start) == ' ') {
+      start++;
+    }
+    while (end > start && value.charAt(end - 1) == ' ') {
+      end--;
+    }
+    return value.substring(start, end);
   }
 
 }

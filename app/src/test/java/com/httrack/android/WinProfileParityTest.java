@@ -89,13 +89,15 @@ public class WinProfileParityTest {
   public void olderProfileKeepsEveryRenamedSetting() {
     final Map<String, String> values = ProfileFormat.resolve(file("Dos", "1",
         "Iso9660", "1", "ProxyProtocol", "1", "KeepWwwPrefix", "1",
-        "KeepDoubleSlashes", "1", "Pause", "2:5"));
+        "KeepDoubleSlashes", "1", "Pause", "2:5", "Debugging", "1"));
     assertArrayEquals(new String[] { "1", "1" }, boxes(values));
     assertEquals("1", values.get("ProxyType"));
     assertEquals("1", values.get("KeepWww"));
     assertEquals("1", values.get("KeepSlashes"));
     assertEquals("2:5", values.get("PauseFiles"));
+    assertEquals("1", values.get("DebugMode"));
     assertFalse(values.containsKey("ProxyProtocol"));
+    assertFalse(values.containsKey("Debugging"));
   }
 
   /* The split must read the file, not the map it is filling: a profile with no
@@ -162,6 +164,8 @@ public class WinProfileParityTest {
         ProfileFormat.canonicalName("KeepDoubleSlashes"));
     assertEquals("PauseFiles", ProfileFormat.canonicalName("Pause"));
     assertEquals("Pause", ProfileFormat.legacyName("PauseFiles"));
+    assertEquals("DebugMode", ProfileFormat.canonicalName("Debugging"));
+    assertEquals("Debugging", ProfileFormat.legacyName("DebugMode"));
     assertEquals("Near", ProfileFormat.canonicalName("Near"));
     assertNull(ProfileFormat.legacyName("Near"));
   }

@@ -63,9 +63,6 @@ public class OptionsMapper {
   /** The engine refuses -u above this, so the radio's range is now a hard limit. */
   protected static final int MAX_CHECK_TYPE = 2;
 
-  /** Mirrors HTS_ROBOTS_ALWAYS_STRICT, the highest -s the engine accepts. */
-  protected static final int MAX_ROBOTS = 3;
-
   /** Serialization key of the cache checkbox, which CachePolicy gates on the action. */
   static final String CACHE_KEY = "Cache";
 
@@ -214,7 +211,7 @@ public class OptionsMapper {
       new Pair<Integer, String>(R.id.radioRewriteLinks, "RewriteLinks"),
       new Pair<Integer, String>(R.id.editStripQuery, "StripQuery"),
       new Pair<Integer, String>(R.id.editHostAlias, "HostAlias"),
-      new Pair<Integer, String>(R.id.checkActivateDebugging, "Debugging"), /* FIXME */
+      new Pair<Integer, String>(R.id.checkActivateDebugging, "DebugMode"),
 
   };
 
@@ -232,6 +229,7 @@ public class OptionsMapper {
       new Pair<String, String>("Index", "1"),
       new Pair<String, String>("WordIndex", "0"),
       new Pair<String, String>("MailIndex", "0"),
+      new Pair<String, String>("DebugMode", "0"),
       new Pair<String, String>("Log", "1"),
       new Pair<String, String>("RemoveTimeout", "0"),
       new Pair<String, String>("RemoveRateout", "0"),
@@ -404,7 +402,7 @@ public class OptionsMapper {
       new Pair<String, OptionMapper>("ParseJava", new SimpleOptionFlag("j0",
           true)),
       new Pair<String, OptionMapper>("FollowRobotsTxt",
-          new CappedOption("s", MAX_ROBOTS)),
+          MultipleChoicesOption.ROBOTS),
       new Pair<String, OptionMapper>("UpdateHack", new SimpleOptionFlag("%s")),
       new Pair<String, OptionMapper>("URLHack", new SimpleOption0("%u")),
       new Pair<String, OptionMapper>("TolerantRequests", new SimpleOptionFlag(
@@ -415,9 +413,11 @@ public class OptionsMapper {
       new Pair<String, OptionMapper>("Proxy", proxyHandler.getAddressMapper()),
       new Pair<String, OptionMapper>("Port", proxyHandler.getPortMapper()),
       new Pair<String, OptionMapper>("CookiesFile", new ArgumentOption("-%K")),
-      new Pair<String, OptionMapper>("PauseFiles", new ArgumentOption("-%G")),
-      new Pair<String, OptionMapper>("StripQuery", new ArgumentOption("-%g")),
-      new Pair<String, OptionMapper>("HostAlias", new RuleListOption(
+      new Pair<String, OptionMapper>("PauseFiles",
+          new CheckedArgumentOption("-%G")),
+      new Pair<String, OptionMapper>("StripQuery",
+          new CheckedArgumentOption("-%g")),
+      new Pair<String, OptionMapper>("HostAlias", new CheckedRuleListOption(
           "--host-alias")),
       new Pair<String, OptionMapper>("KeepWww", new SimpleOptionFlag("%j")),
       new Pair<String, OptionMapper>("KeepSlashes", new SimpleOptionFlag(
@@ -444,7 +444,7 @@ public class OptionsMapper {
           MultipleChoicesOption.GLOBAL_TRAVEL),
       new Pair<String, OptionMapper>("RewriteLinks",
           MultipleChoicesOption.REWRITE_LINKS),
-      new Pair<String, OptionMapper>("Debugging", new SimpleOptionFlag("%H")),
+      new Pair<String, OptionMapper>("DebugMode", new SimpleOptionFlag("%H")),
       new Pair<String, OptionMapper>("MIMEDefsExt1",
           mimeTypesHandlers[0].getExtMapper()),
       new Pair<String, OptionMapper>("MIMEDefsMime1",
@@ -487,7 +487,8 @@ public class OptionsMapper {
     // Spellings earlier builds wrote; accepted on read, never written back.
     private static final String LEGACY_NAMES[][] = {
         { "ProxyProtocol", "ProxyType" }, { "KeepWwwPrefix", "KeepWww" },
-        { "KeepDoubleSlashes", "KeepSlashes" }, { "Pause", "PauseFiles" } };
+        { "KeepDoubleSlashes", "KeepSlashes" }, { "Pause", "PauseFiles" },
+        { "Debugging", "DebugMode" } };
 
     // WinHTTrack packs both name-mangling boxes in Dos; Iso9660 is ours alone.
     static final String DOS_KEY = "Dos";
@@ -585,7 +586,7 @@ public class OptionsMapper {
     static final String DERIVED[] = { "AcceptLanguage", "UserID" };
 
     // default_state=none: no reader substitutes anything for an absent key.
-    static final String NO_DEFAULT[] = { "Debugging", "Iso9660", "MaxRate",
+    static final String NO_DEFAULT[] = { "Iso9660", "MaxRate",
         "ProjectName", "Sockets", "WarcFile" };
 
     // empty_means=literal: a reader takes an empty value at face value instead
@@ -974,6 +975,23 @@ public class OptionsMapper {
       for (final String rule : CommandlineTokens.ruleTokens(value)) {
         commandline.add(option);
         commandline.add(rule);
+      }
+    }
+  }
+
+  /** Rule list that drops each rule the engine refuses, rather than the whole crawl. */
+  public static class CheckedRuleListOption extends RuleListOption {
+    public CheckedRuleListOption(final String option) {
+      super(option);
+    }
+
+    @Override
+    public void emit(final List<String> commandline, final String value) {
+      for (final String rule : CommandlineTokens.ruleTokens(value)) {
+        if (EngineValueCheck.accepts(option, rule)) {
+          commandline.add(option);
+          commandline.add(rule);
+        }
       }
     }
   }
@@ -1430,9 +1448,8 @@ public class OptionsMapper {
     private class Enabled implements OptionMapper, OptionMapper.FinishMapper {
       @Override
       public void emit(final List<String> commandline, final String value) {
-        if (value != null && value.length() != 0) {
-          LogHandler.this.enabled = "1".equals(value);
-        }
+        // An unreadable box is the engine's default, which logs.
+        LogHandler.this.enabled = !Boolean.FALSE.equals(OptionValues.boxTicked(value));
       }
 
       @Override
@@ -1743,7 +1760,9 @@ public class OptionsMapper {
     }
 
     @Override
-    public void emit(final List<String> commandline, final String value) {
+    public void emit(final List<String> commandline, final String raw) {
+      // The engine's profile reader cuts the spaces around a number.
+      final String value = OptionValues.trimSpaces(raw);
       /* A '.' anywhere else is fatal: an integer option leaves it unconsumed
        * and the engine panics, and cmdl_opt reads a '%'-less token holding one
        * as a URL, which turns -r1.5 into an exclusion filter. */
@@ -1814,6 +1833,21 @@ public class OptionsMapper {
       if (value != null && value.length() != 0) {
         commandline.add(option);
         commandline.add(value);
+      }
+    }
+  }
+
+  /** Argument option that sends nothing when the engine refuses its value. */
+  public static class CheckedArgumentOption extends ArgumentOption {
+    public CheckedArgumentOption(final String option) {
+      super(option);
+    }
+
+    @Override
+    public void emit(final List<String> commandline, final String value) {
+      if (value != null && value.length() != 0
+          && EngineValueCheck.accepts(option, value)) {
+        super.emit(commandline, value);
       }
     }
   }
@@ -1907,10 +1941,9 @@ public class OptionsMapper {
 
     @Override
     public void emit(final List<String> commandline, final String value) {
-      if (value != null && value.length() != 0) {
-        if ((!reverted && "1".equals(value)) || (reverted && "0".equals(value))) {
-          commandline.add("-" + option);
-        }
+      final Boolean ticked = OptionValues.boxTicked(value);
+      if (ticked != null && ticked.booleanValue() != reverted) {
+        commandline.add("-" + option);
       }
     }
   }
@@ -1925,6 +1958,9 @@ public class OptionsMapper {
         new MultipleChoicesOption(new String[] { "S", "D", "U", "B" });
     public static final MultipleChoicesOption GLOBAL_TRAVEL =
         new MultipleChoicesOption(new String[] { "a", "d", "l", "e" });
+    /* Out of range sends nothing, which leaves the engine on its default -s2. */
+    public static final MultipleChoicesOption ROBOTS =
+        new MultipleChoicesOption(new String[] { "s0", "s1", "s2" });
     public static final MultipleChoicesOption REWRITE_LINKS =
         new MultipleChoicesOption(new String[] { "K0", "K", "K3", "K4" });
 

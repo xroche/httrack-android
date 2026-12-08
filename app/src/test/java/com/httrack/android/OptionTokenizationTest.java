@@ -114,9 +114,11 @@ public class OptionTokenizationTest {
   }
 
   @Test
-  public void simpleOptionFlagEmitsOnlyOnOne() {
-    assertEquals(Arrays.asList("-n"), emit(new SimpleOptionFlag("n"), "1"));
-    for (final String value : new String[] { "0", "2", "", null }) {
+  public void simpleOptionFlagEmitsOnAnyNonZeroNumber() {
+    for (final String value : new String[] { "1", "2", " 1", "-1", "1x" }) {
+      assertEquals(value, Arrays.asList("-n"), emit(new SimpleOptionFlag("n"), value));
+    }
+    for (final String value : new String[] { "0", "00", "x1", "", null }) {
       assertTrue(emit(new SimpleOptionFlag("n"), value).isEmpty());
     }
   }
@@ -126,7 +128,7 @@ public class OptionTokenizationTest {
   public void revertedFlagEmitsOnlyOnZero() {
     assertEquals(Arrays.asList("-b0"),
         emit(new SimpleOptionFlag("b0", true), "0"));
-    for (final String value : new String[] { "1", "2", "", null }) {
+    for (final String value : new String[] { "1", "2", "x", "", null }) {
       assertTrue(emit(new SimpleOptionFlag("b0", true), value).isEmpty());
     }
   }

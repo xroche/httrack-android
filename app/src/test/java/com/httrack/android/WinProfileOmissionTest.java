@@ -32,7 +32,7 @@ public class WinProfileOmissionTest {
   /* Rows the defaults sweep cannot compare: a derived row counts as a skip the
      same way an unresolved one does. */
   private static final Set<String> NO_SHARED_DEFAULT = new TreeSet<String>(
-      Arrays.asList("AcceptLanguage", "Debugging", "Iso9660", "MaxRate",
+      Arrays.asList("AcceptLanguage", "Iso9660", "MaxRate",
           "MaxRetryAfter", "ProjectName", "Sockets", "UserID", "WarcFile"));
 
   private static final int KEY = 0;
@@ -100,8 +100,9 @@ public class WinProfileOmissionTest {
     final Set<String> ours = new TreeSet<String>(TestSources.serializerKeys());
     final Set<String> missing = new TreeSet<String>();
     for (final String row[] : sharedTable().values()) {
+      // We read a legacy spelling and write it under its current name.
       if (Arrays.asList(row[OWNERS].split(",")).contains("droid")
-          && !ours.contains(row[KEY])) {
+          && !ours.contains(ProfileFormat.canonicalName(row[KEY]))) {
         missing.add(row[KEY]);
       }
     }
@@ -242,11 +243,11 @@ public class WinProfileOmissionTest {
   @Test
   public void aSeededValueNoReaderRestoresIsAlwaysWritten() {
     final Map<String, String> seeded = values("MaxRate", "25000", "Sockets",
-        null, "Debugging", null);
+        null, "WarcFile", null);
     final Map<String, String> file = written(seeded, seeded, present());
     assertEquals("25000", file.get("MaxRate"));
     assertFalse("Sockets restated", file.containsKey("Sockets"));
-    assertFalse("Debugging restated", file.containsKey("Debugging"));
+    assertFalse("WarcFile restated", file.containsKey("WarcFile"));
   }
 
   @Test
