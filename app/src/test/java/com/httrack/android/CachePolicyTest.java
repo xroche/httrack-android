@@ -73,16 +73,17 @@ public class CachePolicyTest {
         CachePolicy.emitsCacheOption("01", UNTICKED));
     assertEquals("\"1\" is index 1", true,
         CachePolicy.emitsCacheOption("1", UNTICKED));
-    // isDigits rejects these, so no -iC reaches the engine and there is no resume to protect.
-    assertEquals("trailing space is not digits", true,
-        CachePolicy.emitsCacheOption("0 ", UNTICKED));
+    // The engine's number reader takes these as index 0 too.
+    assertEquals("\" +0x\" is index 0", false,
+        CachePolicy.emitsCacheOption(" +0x", UNTICKED));
+    // These hold no number, so no -iC reaches the engine and there is no resume to protect.
     assertEquals("empty is not digits", true,
         CachePolicy.emitsCacheOption("", UNTICKED));
     assertEquals("no action selected", true,
         CachePolicy.emitsCacheOption(null, UNTICKED));
-    assertEquals("non-numeric is not digits", true,
+    assertEquals("non-numeric holds no number", true,
         CachePolicy.emitsCacheOption("zero", UNTICKED));
-    // All digits yet past int range, so parseInt yields no index and nothing is resumed.
+    // Past the int range the reader saturates, which is no index, so nothing is resumed.
     assertEquals("overflowing digit run", true,
         CachePolicy.emitsCacheOption("99999999999999999999", UNTICKED));
     assertEquals("\"00\"/ticked", false,

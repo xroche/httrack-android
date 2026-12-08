@@ -88,6 +88,7 @@ public class GluedNumberCapTest {
     assertEquals("[-s0]", emit("FollowRobotsTxt", "0").toString());
     assertEquals("[-s1]", emit("FollowRobotsTxt", "1").toString());
     assertEquals("[-s1]", emit("FollowRobotsTxt", " +1x").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", "00000000001").toString());
     assertEquals("[-s2]", emit("FollowRobotsTxt", "2").toString());
     assertEquals("[]", emit("FollowRobotsTxt", "3").toString());
     assertEquals("[]", emit("FollowRobotsTxt", "-1").toString());

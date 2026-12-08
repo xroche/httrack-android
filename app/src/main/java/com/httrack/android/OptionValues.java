@@ -44,7 +44,7 @@ public final class OptionValues {
 
   /* The engine's profile reader takes blanks, a sign, then digits, and ignores the rest. */
   private static final Pattern patternLeadingInt = Pattern
-      .compile("^[ \\t\\n\\x0B\\f\\r]*([-+]?)([0-9]+).*$", Pattern.DOTALL);
+      .compile("^[ \\t\\n\\x0B\\f\\r]*([-+]?)0*([0-9]+).*$", Pattern.DOTALL);
 
   /**
    * True if the value is a non-empty run of ASCII digits.
