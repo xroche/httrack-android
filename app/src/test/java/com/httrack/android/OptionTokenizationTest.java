@@ -115,10 +115,11 @@ public class OptionTokenizationTest {
 
   @Test
   public void simpleOptionFlagEmitsOnAnyNonZeroNumber() {
-    for (final String value : new String[] { "1", "2", " 1", "-1", "1x" }) {
+    for (final String value : new String[] { "1", "2", " 1", "\t1", "\n1", "+1", "-1", "1x",
+        "1\nx", "99999999999" }) {
       assertEquals(value, Arrays.asList("-n"), emit(new SimpleOptionFlag("n"), value));
     }
-    for (final String value : new String[] { "0", "00", "x1", "", null }) {
+    for (final String value : new String[] { "0", "00", "-0", "x1", "\u00a01", "", null }) {
       assertTrue(emit(new SimpleOptionFlag("n"), value).isEmpty());
     }
   }

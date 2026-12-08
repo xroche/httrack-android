@@ -413,11 +413,9 @@ public class OptionsMapper {
       new Pair<String, OptionMapper>("Proxy", proxyHandler.getAddressMapper()),
       new Pair<String, OptionMapper>("Port", proxyHandler.getPortMapper()),
       new Pair<String, OptionMapper>("CookiesFile", new ArgumentOption("-%K")),
-      new Pair<String, OptionMapper>("PauseFiles",
-          new CheckedArgumentOption("-%G")),
-      new Pair<String, OptionMapper>("StripQuery",
-          new CheckedArgumentOption("-%g")),
-      new Pair<String, OptionMapper>("HostAlias", new CheckedRuleListOption(
+      new Pair<String, OptionMapper>("PauseFiles", new ArgumentOption("-%G")),
+      new Pair<String, OptionMapper>("StripQuery", new ArgumentOption("-%g")),
+      new Pair<String, OptionMapper>("HostAlias", new RuleListOption(
           "--host-alias")),
       new Pair<String, OptionMapper>("KeepWww", new SimpleOptionFlag("%j")),
       new Pair<String, OptionMapper>("KeepSlashes", new SimpleOptionFlag(
@@ -979,23 +977,6 @@ public class OptionsMapper {
     }
   }
 
-  /** Rule list that drops each rule the engine refuses, rather than the whole crawl. */
-  public static class CheckedRuleListOption extends RuleListOption {
-    public CheckedRuleListOption(final String option) {
-      super(option);
-    }
-
-    @Override
-    public void emit(final List<String> commandline, final String value) {
-      for (final String rule : CommandlineTokens.ruleTokens(value)) {
-        if (EngineValueCheck.accepts(option, rule)) {
-          commandline.add(option);
-          commandline.add(rule);
-        }
-      }
-    }
-  }
-
   /**
    * Maximum size handler. Merge the two maximum size of html/non-html files
    * options.
@@ -1448,8 +1429,9 @@ public class OptionsMapper {
     private class Enabled implements OptionMapper, OptionMapper.FinishMapper {
       @Override
       public void emit(final List<String> commandline, final String value) {
+        final Integer box = OptionValues.leadingInt(value);
         // An unreadable box is the engine's default, which logs.
-        LogHandler.this.enabled = !Boolean.FALSE.equals(OptionValues.boxTicked(value));
+        LogHandler.this.enabled = box == null || box.intValue() != 0;
       }
 
       @Override
@@ -1837,21 +1819,6 @@ public class OptionsMapper {
     }
   }
 
-  /** Argument option that sends nothing when the engine refuses its value. */
-  public static class CheckedArgumentOption extends ArgumentOption {
-    public CheckedArgumentOption(final String option) {
-      super(option);
-    }
-
-    @Override
-    public void emit(final List<String> commandline, final String value) {
-      if (value != null && value.length() != 0
-          && EngineValueCheck.accepts(option, value)) {
-        super.emit(commandline, value);
-      }
-    }
-  }
-
   /**
    * Accept header of one kind of link, or of every other kind under AcceptPresets.NO_KIND. The
    * engine reads the kind inside the value, as --accept 'image=text/avif'.
@@ -1941,8 +1908,8 @@ public class OptionsMapper {
 
     @Override
     public void emit(final List<String> commandline, final String value) {
-      final Boolean ticked = OptionValues.boxTicked(value);
-      if (ticked != null && ticked.booleanValue() != reverted) {
+      final Integer box = OptionValues.leadingInt(value);
+      if (box != null && (box.intValue() != 0) != reverted) {
         commandline.add("-" + option);
       }
     }
@@ -1972,14 +1939,11 @@ public class OptionsMapper {
 
     @Override
     public void emit(final List<String> commandline, final String value) {
-      if (OptionValues.isDigits(value)) {
-        // All digits still overflows: a hand-edited profile reaches this.
-        final int choiceId = OptionValues.parseInt(value, -1);
-        if (choiceId >= 0 && choiceId < choices.length) {
-          final String choice = choices[choiceId];
-          if (choice != null && choice.length() != 0) {
-            commandline.add("-" + choice);
-          }
+      final Integer choiceId = OptionValues.leadingInt(value);
+      if (choiceId != null && choiceId >= 0 && choiceId < choices.length) {
+        final String choice = choices[choiceId];
+        if (choice != null && choice.length() != 0) {
+          commandline.add("-" + choice);
         }
       }
     }

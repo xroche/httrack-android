@@ -82,10 +82,12 @@ public class GluedNumberCapTest {
     assertEquals("[]", emit("CheckType", "3").toString());
   }
 
-  /** The robots radio has three buttons, and the engine's profile reader sends its default -s2 past them. */
+  /** Past the three robots buttons, the engine keeps its default -s2. */
   @Test
   public void aRobotsIndexPastTheRadioSendsNothing() {
     assertEquals("[-s0]", emit("FollowRobotsTxt", "0").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", "1").toString());
+    assertEquals("[-s1]", emit("FollowRobotsTxt", " +1x").toString());
     assertEquals("[-s2]", emit("FollowRobotsTxt", "2").toString());
     assertEquals("[]", emit("FollowRobotsTxt", "3").toString());
     assertEquals("[]", emit("FollowRobotsTxt", "-1").toString());

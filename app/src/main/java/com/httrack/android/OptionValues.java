@@ -42,9 +42,9 @@ public final class OptionValues {
   private static final Pattern patternPositive = Pattern
       .compile("^0*[1-9][0-9]*$");
 
-  /* A sign and digits after blanks, as the engine's profile reader takes a number. */
-  private static final Pattern patternBox = Pattern
-      .compile("^[ \\t\\n\\x0B\\f\\r]*[-+]?([0-9]+).*$", Pattern.DOTALL);
+  /* The engine's profile reader takes blanks, a sign, then digits, and ignores the rest. */
+  private static final Pattern patternLeadingInt = Pattern
+      .compile("^[ \\t\\n\\x0B\\f\\r]*([-+]?)([0-9]+).*$", Pattern.DOTALL);
 
   /**
    * True if the value is a non-empty run of ASCII digits.
@@ -186,24 +186,30 @@ public final class OptionValues {
   }
 
   /**
-   * Is a checkbox ticked? The engine reads any number but zero as ticked, and
-   * text holding no number as the box's default.
+   * Read a checkbox or list index as the engine's profile reader does. A box
+   * is ticked when this is not zero.
    *
    * @param value
    *          The value, possibly null
-   * @return whether it is ticked, or null when it holds no number
+   * @return the number, saturated at the int range, or null when there is none
    */
-  public static Boolean boxTicked(final String value) {
-    final Matcher m = value != null ? patternBox.matcher(value) : null;
+  public static Integer leadingInt(final String value) {
+    final Matcher m = value != null ? patternLeadingInt.matcher(value) : null;
     if (m == null || !m.matches()) {
       return null;
     }
-    return Boolean.valueOf(!m.group(1).matches("0+"));
+    final int sign = "-".equals(m.group(1)) ? -1 : 1;
+    final String digits = m.group(2);
+    return Integer.valueOf(digits.length() > 10 ? sign * Integer.MAX_VALUE
+        : (int) (sign * Math.min(Long.parseLong(digits), Integer.MAX_VALUE)));
   }
 
   /**
-   * The value without its outer spaces, as the engine reads a number. Null
-   * stays null.
+   * Cut the spaces, and only spaces, around a number, as the engine does.
+   *
+   * @param value
+   *          The value, possibly null
+   * @return the value without its outer spaces, or null
    */
   public static String trimSpaces(final String value) {
     if (value == null) {
