@@ -100,9 +100,8 @@ public class WinProfileOmissionTest {
     final Set<String> ours = new TreeSet<String>(TestSources.serializerKeys());
     final Set<String> missing = new TreeSet<String>();
     for (final String row[] : sharedTable().values()) {
-      // We read a legacy spelling and write it under its current name.
       if (Arrays.asList(row[OWNERS].split(",")).contains("droid")
-          && !ours.contains(ProfileFormat.canonicalName(row[KEY]))) {
+          && !ours.contains(row[KEY])) {
         missing.add(row[KEY]);
       }
     }
