@@ -133,6 +133,16 @@ public class HTTrackLib {
    */
   public static native int checkArgv(String[] args);
 
+  /**
+   * The options WinHTTrack would pass the engine for a winprofile.ini. URLs, the output path and
+   * the cookies file are the caller's. Needs no engine and no root path.
+   *
+   * @param profile the winprofile.ini text
+   * @return the options, without a program name, or null for a null profile, after a native
+   *         fault, or when the engine could not build them
+   */
+  public static native String[] winprofileArgv(String profile);
+
   /** What the engine wrote for a browser login. */
   public static final class LoginBundle {
     /** The start URL to put in the address field, ending with the bundle's own suffix. */

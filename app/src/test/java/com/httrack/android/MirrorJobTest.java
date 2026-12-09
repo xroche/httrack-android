@@ -531,8 +531,11 @@ public class MirrorJobTest {
     assertTrue("winprofile.ini must be written while the widgets are still live",
         TestSources.indexOf(helper, "serialize();")
             < TestSources.indexOf(helper, "MirrorJobService.schedule("));
+    assertTrue("the options must be built before the job is scheduled",
+        TestSources.indexOf(helper, "options = buildCommandline();")
+            < TestSources.indexOf(helper, "MirrorJobService.schedule("));
     assertEquals("this, mapper.getProjectName(), getTargetFile(), getProjectRootFile(), "
-        + "getResourceFile(), buildCommandline()",
+        + "getResourceFile(), options",
         norm(TestSources.arguments(helper, "MirrorJobService.schedule")));
   }
 

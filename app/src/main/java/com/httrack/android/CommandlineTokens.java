@@ -155,37 +155,18 @@ public final class CommandlineTokens {
     return line.replaceAll("\\s+", " ").trim();
   }
 
-  /**
-   * Split a line-separated field value into one value per line, dropping the
-   * blank ones. Blanks inside a line are collapsed rather than split on, since
-   * an extra header or a rule holds them.
-   */
-  public static List<String> lineTokens(final String value) {
-    final List<String> out = new ArrayList<String>();
-    if (value == null) {
-      return out;
-    }
-    for (final String line : value.split("\n")) {
-      final String trimmed = normalizeLine(line);
-      if (trimmed.length() != 0) {
-        out.add(trimmed);
-      }
-    }
-    return out;
-  }
-
-  /* -%Z is the checkbox; --single-file-max-size switches single-file on by
-     itself, so both spellings count. */
-  private static final String SINGLE_FILE_TOKENS[] = { "-%Z",
+  /* --single-file is the checkbox; --single-file-max-size switches single-file
+     on by itself, so both spellings count. */
+  private static final String SINGLE_FILE_TOKENS[] = { "--single-file",
       "--single-file-max-size" };
 
   /**
    * True if these arguments ask for both ways of making one self-contained
-   * page. The engine refuses to start on MHTML (-%M) and single-file HTML
-   * together, naming the flags rather than the two boxes.
+   * page. The engine refuses to start on MHTML (--mime-html) and single-file
+   * HTML together, naming the flags rather than the two boxes.
    */
   public static boolean hasSelfContainedConflict(final List<String> commandline) {
-    if (!commandline.contains("-%M")) {
+    if (!commandline.contains("--mime-html")) {
       return false;
     }
     for (final String token : SINGLE_FILE_TOKENS) {
@@ -196,22 +177,4 @@ public final class CommandlineTokens {
     return false;
   }
 
-  /**
-   * Split a rule-list field value into one rule per engine flag. Whitespace
-   * separates two rules. Beside a ',' or an '=' it holds one rule together
-   * instead, so it is dropped there rather than splitting the rule in three.
-   */
-  public static List<String> ruleTokens(final String value) {
-    final List<String> out = new ArrayList<String>();
-    if (value == null) {
-      return out;
-    }
-    for (final String rule : value.replaceAll("\\s*([,=])\\s*", "$1")
-        .split("\\s+")) {
-      if (rule.length() != 0) {
-        out.add(rule);
-      }
-    }
-    return out;
-  }
 }

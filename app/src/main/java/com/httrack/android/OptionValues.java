@@ -21,25 +21,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 package com.httrack.android;
 
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
-/**
- * Value helpers for the option mappers; pure, Android-free, so the mappers
- * that use them stay reachable from unit tests.
- */
+/** Value helpers for option values; pure, Android-free, so unit tests reach them. */
 public final class OptionValues {
   private OptionValues() {
   }
 
   private static final Pattern patternDigits = Pattern.compile("^[0-9]+$");
-
-  private static final Pattern patternDecimal = Pattern
-      .compile("^[0-9]+(\\.[0-9]+)?$");
-
-  private static final Pattern patternPositive = Pattern
-      .compile("^0*[1-9][0-9]*$");
 
   /**
    * True if the value is a non-empty run of ASCII digits.
@@ -50,37 +40,6 @@ public final class OptionValues {
    */
   public static boolean isDigits(final String value) {
     return value != null && patternDigits.matcher(value).matches();
-  }
-
-  /**
-   * True if the value is a non-negative integer or decimal.
-   *
-   * @param value
-   *          The value, possibly null
-   * @return true if the value is a non-negative decimal
-   */
-  public static boolean isDecimal(final String value) {
-    return value != null && patternDecimal.matcher(value).matches();
-  }
-
-  /**
-   * True if the value is a positive integer within int64_t range. The engine
-   * panics on a digit run too long to hold, as it does on a zero.
-   *
-   * @param value
-   *          The value, possibly null
-   * @return true if the value is a positive integer within int64_t range
-   */
-  public static boolean isPositive(final String value) {
-    if (value == null || !patternPositive.matcher(value).matches()) {
-      return false;
-    }
-    try {
-      Long.parseLong(value);
-    } catch (final NumberFormatException nfe) {
-      return false;
-    }
-    return true;
   }
 
   /**
@@ -102,29 +61,6 @@ public final class OptionValues {
     } catch (final NumberFormatException nfe) {
       return false;
     }
-  }
-
-  /** Lowest non-zero rate the engine takes for -%c, and the highest. */
-  private static final String MIN_RATE = "0.000001";
-
-  private static final String MAX_RATE = new BigDecimal(Float.MAX_VALUE)
-      .toPlainString();
-
-  /**
-   * The rate brought inside the range the engine accepts. The engine panics on
-   * a rate between zero and 0.000001 or above a float, and a zero means no
-   * limit, so it stays.
-   *
-   * @param value
-   *          A value isDecimal accepted
-   * @return the value, or the nearest rate the engine takes
-   */
-  public static String clampRate(final String value) {
-    final double rate = Double.parseDouble(value);
-    if (rate > 0 && rate < Double.parseDouble(MIN_RATE)) {
-      return MIN_RATE;
-    }
-    return rate > Float.MAX_VALUE ? MAX_RATE : value;
   }
 
   /**
@@ -210,28 +146,6 @@ public final class OptionValues {
       n = n <= (Integer.MAX_VALUE - d) / 10 ? n * 10 + d : Integer.MAX_VALUE;
     }
     return Integer.valueOf(sign * n);
-  }
-
-  /**
-   * Cut the spaces, and only spaces, around a number, as the engine does.
-   *
-   * @param value
-   *          The value, possibly null
-   * @return the value without its outer spaces, or null
-   */
-  public static String trimSpaces(final String value) {
-    if (value == null) {
-      return null;
-    }
-    int start = 0;
-    int end = value.length();
-    while (start < end && value.charAt(start) == ' ') {
-      start++;
-    }
-    while (end > start && value.charAt(end - 1) == ' ') {
-      end--;
-    }
-    return value.substring(start, end);
   }
 
 }

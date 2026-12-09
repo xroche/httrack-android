@@ -289,10 +289,13 @@ final class BrowserLoginPolicy {
     return found;
   }
 
+  /** What the engine sends for an unticked cookies box. */
+  static final String COOKIES_OFF = "--cookies=0";
+
   /**
    * OPTIONS with what a saved login needs, which is the whole argv decision in one place.
    *
-   * A bundle's cookies reach the jar only when the engine accepts cookies, and -b0 leaves no
+   * A bundle's cookies reach the jar only when the engine accepts cookies, and --cookies=0 leaves no
    * jar to put them in. The crawl would then run logged out, and the only sign is a warning
    * Android hides, so a saved login wins over a box the user unticked after saving it.
    *
@@ -313,7 +316,7 @@ final class BrowserLoginPolicy {
       named = named || option.indexOf(BUNDLE_SUFFIX) != -1;
     }
     if (named) {
-      engine.remove("-b0");
+      engine.remove(COOKIES_OFF);
     }
     if (bundleDir != null && bundleDir.isDirectory()) {
       engine.add("--bundle-dir");

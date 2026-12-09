@@ -52,9 +52,9 @@ final class ResumeArgv {
     return digitsAfter(token, "-iC");
   }
 
-  /** -C0 and its kin: the cache checkbox, which is HTS_CACHE_NONE when the user unticks it. */
+  /** --cache=0, -C0 and their kin: the cache checkbox, HTS_CACHE_NONE when the user unticks it. */
   private static boolean isCacheToken(final String token) {
-    return digitsAfter(token, "-C");
+    return digitsAfter(token, "-C") || digitsAfter(token, "--cache=");
   }
 
   /* A digitless -C or -iC is already HTS_CACHE_PRIORITY, so only a mode-carrying token has to go. */
