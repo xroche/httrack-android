@@ -13,7 +13,7 @@ trap 'rm -rf "$tmp"' EXIT
 # share one English text here, as 27 of the real texts do. The columns are
 # tab-separated, so write the file with printf rather than a quoted heredoc.
 mkdir -p "$tmp/lang" "$tmp/res/values"
-printf '# a comment row, as the real file carries five of\n' >"$tmp/lang/lang-symbols.tsv"
+printf '# a comment row, as the real file carries five of\n' >"$tmp/lang-symbols.tsv"
 printf '%s\t%s\t%s\n' \
     language LANGUAGE_1 Francais \
     meta LANGUAGE_NAME LANGUAGE_NAME \
@@ -26,7 +26,7 @@ printf '%s\t%s\t%s\n' \
     string LISTDEF_1 'One\nTwo' \
     string LANG_LITERAL LANG_OK \
     string LANG_B3 Cancel \
-    string LANG_INFO 'Info type:' >>"$tmp/lang/lang-symbols.tsv"
+    string LANG_INFO 'Info type:' >>"$tmp/lang-symbols.tsv"
 
 cat >"$tmp/res/values/strings.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
@@ -184,6 +184,20 @@ else
     diff "$tmp/text-keyed.xml" "$out" || true
 fi
 
+# The engine is moving the table into lang/, so the default looks there first.
+mv "$tmp/lang-symbols.tsv" "$tmp/lang/"
+printf '# a decoy with no rows, so a root table read first drops every symbol\n' >"$tmp/lang-symbols.tsv"
+cp "$out" "$tmp/table-beside.xml"
+rm -rf "$tmp/res/values-fr"
+bash "$SUT" "$tmp/lang" "$tmp/res" >/dev/null 2>"$err" || true
+if diff -q "$tmp/table-beside.xml" "$out" >/dev/null; then
+    pass "a table inside the lang directory is found"
+else
+    bad "a table inside the lang directory is found"
+    cat "$err" || true
+fi
+mv "$tmp/lang/lang-symbols.tsv" "$tmp/"
+
 # A missing table must stop the run rather than quietly drop every symbol-keyed
 # line.
 rc=0
@@ -200,10 +214,10 @@ fi
 engine="$HERE/../app/src/main/jni/httrack"
 if ! test -d "$engine/lang"; then
     echo "SKIP: no engine submodule, so the pinned table is unchecked" >&2
-elif ! test -f "$engine/lang/lang-symbols.tsv"; then
+elif table="$engine/lang/lang-symbols.tsv" && ! test -f "$table" &&
+    table="$engine/lang-symbols.tsv" && ! test -f "$table"; then
     bad "the pinned engine carries lang-symbols.tsv"
 else
-    table="$engine/lang/lang-symbols.tsv"
     sym="$(awk -F'\t' '$1 == "string" { print $2; exit }' "$table")"
     text="$(awk -F'\t' '$1 == "string" { print $3; exit }' "$table")"
     # A glob, not find piped to head, which pipefail turns into a failure.
