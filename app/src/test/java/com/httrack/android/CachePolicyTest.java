@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -47,14 +48,15 @@ public class CachePolicyTest {
   }
 
   /* The shipped mapper, around what the engine answers for either state of the box. */
-  private static List<String> argv(final String action, final String engineCache) {
+  private static List<String> argv(final String action, final String engineCache)
+      throws IOException {
     final OptionsMapper mapper = new OptionsMapper();
     mapper.setMap(R.id.radioAction, action);
     return mapper.commandline(new String[] { "-r3", engineCache, "-s2" });
   }
 
   @Test
-  public void continueKeepsItsCacheModeWhicheverTheBox() {
+  public void continueKeepsItsCacheModeWhicheverTheBox() throws IOException {
     for (final String cache : new String[] { "--cache=0", "--cache=2" }) {
       assertEquals(cache, Arrays.asList("-iC1", "-r3", "-C1", "-s2"), argv(CONTINUE, cache));
       assertEquals(cache, Arrays.asList("-iC1", "-r3", "-C1", "-s2"), argv("00", cache));
@@ -62,7 +64,7 @@ public class CachePolicyTest {
   }
 
   @Test
-  public void updateAndNewHonourTheBox() {
+  public void updateAndNewHonourTheBox() throws IOException {
     assertEquals(Arrays.asList("-iC2", "-r3", "--cache=0", "-s2"), argv(UPDATE, "--cache=0"));
     assertEquals(Arrays.asList("-iC2", "-r3", "--cache=2", "-s2"), argv(UPDATE, "--cache=2"));
     assertEquals(Arrays.asList("-r3", "--cache=0", "-s2"), argv(NEW, "--cache=0"));

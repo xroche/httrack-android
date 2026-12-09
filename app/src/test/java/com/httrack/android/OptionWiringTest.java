@@ -3,14 +3,12 @@ package com.httrack.android;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.util.Pair;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -186,7 +184,7 @@ public class OptionWiringTest {
   /** A fresh project states no rate cap, so the engine applies its own default. */
   @Test
   public void aFreshProjectAsksForNoRateCap() {
-    final String profile = new OptionsMapper().profileText();
+    final String profile = new OptionsMapper().crawlProfileText();
     assertTrue("no profile, so the check below proves nothing", profile.contains("Footer="));
     assertFalse(profile, profile.contains("MaxRate="));
   }

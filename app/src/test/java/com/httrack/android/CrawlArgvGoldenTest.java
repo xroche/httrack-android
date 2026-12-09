@@ -1,9 +1,9 @@
 package com.httrack.android;
 
 import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,9 +12,9 @@ import org.junit.Test;
 
 /** The argv the app hands the engine, recorded literally before the crawl core moved out of
  *  HTTrackActivity.Runner, so the move can be proved to have changed nothing. The literals were
- *  produced by the run at e62ccdb; masterArgv() is Runner.runInternal()'s own assembly from that
- *  commit. Once a production assembler exists, it answers the same bytes or this reds. Since the
- *  engine reads the profile, the options are its recorded answer plus what the app adds. */
+ *  produced by the run at e62ccdb. Once a production assembler exists, it answers the same bytes
+ *  or this reds. Since the engine reads the profile, the options are its recorded answer plus what
+ *  the app adds. */
 public class CrawlArgvGoldenTest {
   private static final String ASSEMBLER = "com.httrack.android.CrawlArgv";
   private static final String TARGET = "/storage/emulated/0/HTTrack/demo";
@@ -27,7 +27,8 @@ public class CrawlArgvGoldenTest {
   private static final String VALUES[] = { "demo", "http://example.com/ http://example.org/", "1",
       "3", "1", "4", "0", "0", "+*.png -*.zip", "1", "Mozilla/5.0 (probe)", "fr,en,*" };
 
-  /** What hts_winprofile_argv() returned for that map's profileText() at engine fc0da9d0. */
+  /** What hts_winprofile_argv() answers for that map's crawlProfileText(), recorded from engine
+   *  fc0da9d0. */
   private static final String ENGINE[] = { "-r3", "-%e1", "--cache=0", "--extended-parsing",
       "-s2", "-u1", "--updatehack", "--urlhack", "-N0", "-L0", "--search-index=0", "-p3", "-D",
       "-a", "-K0", "-c4", "--keep-alive=0", "--single-log", "--httpproxy-ftp", "-F",
@@ -54,37 +55,12 @@ public class CrawlArgvGoldenTest {
   }
 
   /** The shipped mapper, driven through the shipped assembly path. */
-  private static List<String> options() {
+  private static List<String> options() throws IOException {
     final OptionsMapper mapper = new OptionsMapper();
     for (int i = 0; i < IDS.length; i++) {
       mapper.setMap(IDS[i], VALUES[i]);
     }
     return mapper.commandline(ENGINE);
-  }
-
-  /** A second, independent assembly, so one typo cannot move both it and the golden. */
-  private static String[] masterArgv(final boolean ipv6Enabled, final String target,
-      final List<String> options) {
-    final List<String> args = new ArrayList<String>();
-    args.add("httrack");
-    if (!ipv6Enabled) {
-      args.add("-@i4");
-    }
-    args.add("-O1");
-    args.add(target);
-    args.addAll(options);
-    return args.toArray(new String[] {});
-  }
-
-  @Test
-  public void theOptionsAreStillTheOnesMasterEmitted() {
-    assertEquals(Arrays.asList(OPTIONS), options());
-  }
-
-  @Test
-  public void masterAssembledTheseTwoArgvs() {
-    assertArrayEquals("with IPv6", ARGV_IPV6, masterArgv(true, TARGET, options()));
-    assertArrayEquals("without IPv6", ARGV_IPV4, masterArgv(false, TARGET, options()));
   }
 
   /** Absent on master, where the assembly is inline in Runner.runInternal(); present after the

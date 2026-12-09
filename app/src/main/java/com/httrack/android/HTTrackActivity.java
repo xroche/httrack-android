@@ -1027,12 +1027,12 @@ public class HTTrackActivity extends FragmentActivity {
   }
 
   /**
-   * Trunk to mapper's buildCommandline(), plus what a saved login needs. See
+   * The mapper's command line, plus what a saved login needs. See
    * {@link BrowserLoginPolicy#withLogin}, which owns that decision.
    *
    * @return the engine options, the bundle folder last
    * @throws IOException
-   *           When the engine could not read the settings.
+   *           if the engine cannot read the settings
    */
   public synchronized List<String> buildCommandline() throws IOException {
     return BrowserLoginPolicy.withLogin(mapper.buildCommandline(),

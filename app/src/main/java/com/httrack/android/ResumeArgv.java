@@ -52,7 +52,7 @@ final class ResumeArgv {
     return digitsAfter(token, "-iC");
   }
 
-  /** --cache=0, -C0 and their kin: the cache checkbox, HTS_CACHE_NONE when the user unticks it. */
+  /** A cache mode word, such as --cache=0 or -C0. */
   private static boolean isCacheToken(final String token) {
     return digitsAfter(token, "-C") || digitsAfter(token, "--cache=");
   }

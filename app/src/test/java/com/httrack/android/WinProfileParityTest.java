@@ -128,6 +128,9 @@ public class WinProfileParityTest {
     assertNull(ProfileFormat.legacyName("Near"));
   }
 
+  private static final String LEGACY[] = { "ProxyProtocol", "KeepWwwPrefix",
+      "KeepDoubleSlashes", "Pause" };
+
   private static List<String> serializerKeys() {
     return TestSources.serializerKeys();
   }
@@ -137,8 +140,7 @@ public class WinProfileParityTest {
     final List<String> keys = serializerKeys();
     assertTrue(keys.containsAll(Arrays.asList("ProxyType", "KeepWww",
         "KeepSlashes", "PauseFiles")));
-    for (final String legacy : new String[] { "ProxyProtocol",
-        "KeepWwwPrefix", "KeepDoubleSlashes", "Pause" }) {
+    for (final String legacy : LEGACY) {
       assertFalse(legacy + " still written", keys.contains(legacy));
     }
   }
@@ -154,8 +156,7 @@ public class WinProfileParityTest {
         assertEquals(key, ProfileFormat.canonicalName(legacy));
       }
     }
-    for (final String legacy : new String[] { "ProxyProtocol",
-        "KeepWwwPrefix", "KeepDoubleSlashes", "Pause" }) {
+    for (final String legacy : LEGACY) {
       assertTrue(legacy + " resolves to no stored key",
           keys.contains(ProfileFormat.canonicalName(legacy)));
     }
@@ -163,7 +164,7 @@ public class WinProfileParityTest {
 
   /* Keys the engine sends no option for: the app sends these, or nobody does. */
   private static final List<String> OURS = Arrays.asList("CurrentUrl", "CurrentAction",
-      "CookiesFile", "WarcFile", "ProjectName", "Category", "Iso9660");
+      "CookiesFile", "WarcFile", "ProjectName", "Category", "Iso9660" /* (folded into Dos) */);
 
   /* A stored key the engine never reads, and the app does not send, never reaches the crawl. The
      Accept and MIME keys are spelt piecewise there. */

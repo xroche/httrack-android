@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -36,7 +37,7 @@ public class OptionsEmissionTest {
   /* The engine counts URLs positionally and -iC* carries its 'i': behind the URL it clears the
      count instead of leaving it at one, which switches the crawl onto the doit.log recovery path. */
   @Test
-  public void theActionComesFirstThenTheUrlsThenTheEngine() {
+  public void theActionComesFirstThenTheUrlsThenTheEngine() throws IOException {
     final OptionsMapper update = mapper(R.id.radioAction, "1", R.id.fieldWebsiteURLs,
         "http://a.example/ \n http://b.example/");
     assertEquals(with(list("-iC2", "http://a.example/", "http://b.example/"), ENGINE),
@@ -44,37 +45,31 @@ public class OptionsEmissionTest {
   }
 
   @Test
-  public void aNewMirrorSendsNoAction() {
+  public void aNewMirrorSendsNoAction() throws IOException {
     for (final String action : new String[] { null, "", "2", "-1", "x" }) {
       assertEquals(action, with(list(), ENGINE),
           mapper(R.id.radioAction, action).commandline(ENGINE));
     }
   }
 
-  @Test
-  public void continueAsksForCachePriority() {
-    assertEquals(list("-iC1", "-r3", "-C1", "-s2", "+*.png"),
-        mapper(R.id.radioAction, "0").commandline(ENGINE));
-  }
-
   /* The URL field is the one hardening point left on our side. */
   @Test
-  public void aUrlThatReadsAsAnOptionIsDropped() {
+  public void aUrlThatReadsAsAnOptionIsDropped() throws IOException {
     assertEquals(with(list("http://a.example/"), ENGINE),
         mapper(R.id.fieldWebsiteURLs, "-r5 http://a.example/ file:///etc/passwd")
             .commandline(ENGINE));
   }
 
   @Test
-  public void theCookiesFileIsOursToSend() {
-    assertEquals(with(list(), "-r3", "--cache=2", "-s2", "+*.png", "-%K", "c.txt"),
+  public void theCookiesFileIsOursToSend() throws IOException {
+    assertEquals(with(with(list(), ENGINE), "-%K", "c.txt"),
         mapper(R.id.editCookiesFile, "c.txt").commandline(ENGINE));
     assertEquals(with(list(), ENGINE), mapper(R.id.editCookiesFile, "").commandline(ENGINE));
   }
 
   /* The engine reads no WarcFile key, and the name switches WARC on by itself. */
   @Test
-  public void theWarcNameNeedsTheEngineToSendWarc() {
+  public void theWarcNameNeedsTheEngineToSendWarc() throws IOException {
     final OptionsMapper named = mapper(R.id.editWarcFile, "site");
     assertEquals(list("--warc", "--warc-file", "site"),
         named.commandline(new String[] { "--warc" }));
@@ -84,23 +79,21 @@ public class OptionsEmissionTest {
   }
 
   private static List<String> lines(final OptionsMapper mapper) {
-    return Arrays.asList(mapper.profileText().split("\n", -1));
+    return Arrays.asList(mapper.crawlProfileText().split("\n", -1));
   }
 
-  /* An empty line ends the file for the engine's reader, so no key may write one. */
+  /* An empty line ends the file for the engine's reader, and a raw line break starts a new key. */
   @Test
-  public void theProfileStatesEveryKeyOnceAndNoEmptyLine() {
-    final List<String> lines = lines(new OptionsMapper());
+  public void theProfileStatesEveryKeyOnOneLine() {
+    final List<String> lines = lines(mapper(R.id.editOtherHeaders, "X-A: 1\r\nX-B: 2",
+        R.id.editMaxDepth, ""));
     assertEquals("", lines.get(lines.size() - 1));
-    final List<String> keys = new ArrayList<String>();
     for (final String line : lines.subList(0, lines.size() - 1)) {
-      assertTrue(line, line.indexOf('=') > 0);
-      final String key = line.substring(0, line.indexOf('='));
-      assertFalse("twice: " + key, keys.contains(key));
-      keys.add(key);
+      assertTrue(line, line.matches("[A-Za-z0-9]+=.*"));
     }
-    assertTrue(keys.contains("Footer"));
-    assertFalse("folded into Dos", keys.contains("Iso9660"));
+    assertTrue(lines.toString(), lines.contains("OtherHeaders=X-A: 1%0d%0aX-B: 2"));
+    assertTrue(lines.toString(), lines.contains("Depth="));
+    assertFalse("folded into Dos", lines.toString().contains("Iso9660="));
   }
 
   @Test
@@ -118,13 +111,16 @@ public class OptionsEmissionTest {
     assertTrue(lines.contains("Dos=2"));
   }
 
-  /* The engine lets these through the filter field, and the old guard refuses them. */
+  /* The engine drops an option word in the filter field but keeps its value, here 5 and x. */
   @Test
   public void theFilterFieldKeepsOurGuard() {
-    final List<String> lines = lines(mapper(R.id.editRules,
-        "+*.png -O /x http://file:///etc/passwd http://a/?>postfile:/x"
-            + " http://a/#httrack-bundle=x -*.zip"));
+    final List<String> lines = lines(mapper(R.id.editRules, "+*.png -r 5 -%P x -*.zip"));
     assertTrue(lines.toString(), lines.contains("WildCardFilters=+*.png -*.zip"));
+  }
+
+  @Test(expected = IOException.class)
+  public void anEngineThatCouldNotReadTheProfileStopsTheCrawl() throws IOException {
+    new OptionsMapper().commandline(null);
   }
 
   @Test

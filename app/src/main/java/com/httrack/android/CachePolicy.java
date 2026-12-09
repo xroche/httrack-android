@@ -3,15 +3,13 @@ package com.httrack.android;
 /**
  * What becomes of the engine's cache option on Continue. The engine raises HTS_CACHE_PRIORITY on
  * finding hts-cache/hts-in_progress.lock and only then parses --cache, so --cache=0 or --cache=2
- * would undo the resume. No Android type appears here, so the decision can be checked against its
- * truth table.
+ * would undo the resume.
  */
 final class CachePolicy {
   /** Action radio index of "Continue interrupted download". */
   static final int ACTION_CONTINUE = 0;
 
-  /** What replaces the engine's cache option on Continue: HTS_CACHE_PRIORITY. */
-  static final String PRIORITY = "-C1";
+  static final String CACHE_PRIORITY_OPTION = "-C1";
 
   private CachePolicy() {
   }

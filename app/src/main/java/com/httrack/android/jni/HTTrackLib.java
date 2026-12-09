@@ -138,8 +138,9 @@ public class HTTrackLib {
    * the cookies file are the caller's. Needs no engine and no root path.
    *
    * @param profile the winprofile.ini text
-   * @return the options, without a program name, or null for a null profile, after a native
-   *         fault, or when the engine could not build them
+   * @return the options, without a program name, or null once a native fault has happened or when
+   *         the engine could not build them
+   * @throws NullPointerException if profile is null
    */
   public static native String[] winprofileArgv(String profile);
 

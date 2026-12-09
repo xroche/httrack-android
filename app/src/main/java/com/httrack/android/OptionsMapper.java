@@ -30,6 +30,7 @@ import java.io.UnsupportedEncodingException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -54,6 +55,11 @@ import com.httrack.android.jni.HTTrackLib;
 public class OptionsMapper {
   protected static final String PREFS_NAME = "HTTrackDefaultSettings";
   protected static final String BASE_NAME = "BasePath";
+
+  /* The action radio's -iC word by index, Continue then Update. A new mirror sends none. */
+  private static final String ACTION_WORDS[] = { "-iC1", "-iC2" };
+
+  static final String WARC_OPTION = "--warc";
 
   // Fields used in serialization
   // note: names tend to match the Windows winprofile.ini version
@@ -1109,11 +1115,12 @@ public class OptionsMapper {
   static final String FILTERS_KEY = "WildCardFilters";
 
   /**
-   * The settings as winprofile.ini text, every key holding a value stated. The
-   * scan rules are only what filterTokens() passes, because the engine lets a
-   * file: or ?>post address, or a saved login, through that field.
+   * The profile hts_winprofile_argv() reads for this crawl, not the file
+   * serialize() saves. Every key holding a value is stated, and the scan rules
+   * keep only what filterTokens() passes, because the engine drops an option
+   * word there but keeps its value: a rule "-r 5" leaves "5" as a start address.
    */
-  String profileText() {
+  String crawlProfileText() {
     final Map<String, String> file = ProfileFormat.toFile(valuesOf(map));
     final String filters = file.get(FILTERS_KEY);
     if (filters != null) {
@@ -1135,28 +1142,29 @@ public class OptionsMapper {
 
   /**
    * Build commandline arguments for the httrack engine, depending on current
-   * defined settings. The engine reads the profile as WinHTTrack does.
+   * defined settings.
    *
    * @return The commandline argument(s)
    * @throws IOException
-   *           When the engine could not read the settings.
+   *           if the engine cannot read the settings
    */
   public List<String> buildCommandline() throws IOException {
-    final String[] engine = HTTrackLib.winprofileArgv(profileText());
-    if (engine == null) {
-      throw new IOException("the engine could not read the settings");
-    }
-    return commandline(engine);
+    return commandline(HTTrackLib.winprofileArgv(crawlProfileText()));
   }
 
-  /* The action radio's -iC word by index, Continue then Update. A new mirror sends none. */
-  private static final String ACTION_WORDS[] = { "-iC1", "-iC2" };
-
   /**
-   * The argv around ENGINE, the options the engine read from
-   * {@link #profileText()}: what the engine leaves to its caller.
+   * The engine's options plus -iC, the URLs, and the cookies and WARC files.
+   *
+   * @param engineOptions
+   *          what hts_winprofile_argv() read from {@link #crawlProfileText()},
+   *          or null when it could not read it
+   * @throws IOException
+   *           if engineOptions is null
    */
-  List<String> commandline(final String[] engine) {
+  List<String> commandline(final String[] engineOptions) throws IOException {
+    if (engineOptions == null) {
+      throw new IOException("the engine could not read the settings");
+    }
     final List<String> args = new ArrayList<String>();
     final String action = getMap(R.id.radioAction);
     final Integer index = OptionValues.leadingInt(action);
@@ -1166,21 +1174,17 @@ public class OptionsMapper {
     }
     args.addAll(CommandlineTokens.urlTokens(getMap(R.id.fieldWebsiteURLs)));
     final boolean resume = CachePolicy.prioritizesCache(action);
-    boolean warc = false;
-    for (final String word : engine) {
-      args.add(resume && CachePolicy.isCacheOption(word) ? CachePolicy.PRIORITY
-          : word);
-      warc = warc || WARC_OPTION.equals(word);
+    for (final String word : engineOptions) {
+      args.add(resume && CachePolicy.isCacheOption(word)
+          ? CachePolicy.CACHE_PRIORITY_OPTION : word);
     }
-    // The engine leaves both values to us. The WARC name only counts with its box ticked.
+    // The engine sends neither the cookies file nor the WARC file. WARC needs its box ticked.
     addValue(args, "-%K", getMap(R.id.editCookiesFile));
-    if (warc) {
+    if (Arrays.asList(engineOptions).contains(WARC_OPTION)) {
       addValue(args, "--warc-file", getMap(R.id.editWarcFile));
     }
     return args;
   }
-
-  private static final String WARC_OPTION = "--warc";
 
   private static void addValue(final List<String> args, final String option,
       final String value) {

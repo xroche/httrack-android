@@ -333,9 +333,8 @@ final class BrowserLoginPolicy {
    */
   static String sockets(final String current) {
     final String value = current == null ? "" : current.trim();
-    /* The same ASCII-digit test the option mapper applies, because Integer.parseInt also takes
-       an Arabic-Indic digit that the mapper then refuses, dropping -c and leaving the crawl on
-       the engine's own higher default. */
+    /* ASCII digits only, because Integer.parseInt also takes an Arabic-Indic digit that the
+       engine then refuses, dropping -c and leaving the crawl on the engine's own higher default. */
     if (OptionValues.isAtMost(value, MAX_SOCKETS)) {
       final int count = Integer.parseInt(value);
       if (count > 0) {

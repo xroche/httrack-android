@@ -739,7 +739,11 @@ JNICALL jobjectArray Java_com_httrack_android_jni_HTTrackLib_winprofileArgv(JNIE
   jobjectArray result = NULL;
 
   UNUSED(clazz);
-  if (oprofile == NULL || engineFaulted) {
+  if (oprofile == NULL) {
+    throwNPException(env, "null profile");
+    return NULL;
+  }
+  if (engineFaulted) {
     return NULL;
   }
   profile = (*env)->GetStringUTFChars(env, oprofile, NULL);
@@ -764,7 +768,7 @@ JNICALL jobjectArray Java_com_httrack_android_jni_HTTrackLib_winprofileArgv(JNIE
       result = NULL;
     } else {
       (*env)->SetObjectArrayElement(env, result, i, word);
-      /* Deleted word by word, because the local reference table holds about 512. */
+      /* The local reference table holds about 512. */
       (*env)->DeleteLocalRef(env, word);
     }
   }
