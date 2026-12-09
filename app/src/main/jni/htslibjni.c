@@ -768,7 +768,7 @@ JNICALL jobjectArray Java_com_httrack_android_jni_HTTrackLib_winprofileArgv(JNIE
       result = NULL;
     } else {
       (*env)->SetObjectArrayElement(env, result, i, word);
-      /* The local reference table holds about 512. */
+      /* Deleted here, because the local reference table holds about 512. */
       (*env)->DeleteLocalRef(env, word);
     }
   }

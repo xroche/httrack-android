@@ -164,7 +164,7 @@ public class WinProfileParityTest {
 
   /* Keys the engine sends no option for: the app sends these, or nobody does. */
   private static final List<String> OURS = Arrays.asList("CurrentUrl", "CurrentAction",
-      "CookiesFile", "WarcFile", "ProjectName", "Category", "Iso9660" /* (folded into Dos) */);
+      "CookiesFile", "WarcFile", "ProjectName", "Category", "Iso9660" /* folded into Dos */);
 
   /* A stored key the engine never reads, and the app does not send, never reaches the crawl. The
      Accept and MIME keys are spelt piecewise there. */

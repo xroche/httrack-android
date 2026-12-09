@@ -1118,7 +1118,8 @@ public class OptionsMapper {
    * The profile hts_winprofile_argv() reads for this crawl, not the file
    * serialize() saves. Every key holding a value is stated, and the scan rules
    * keep only what filterTokens() passes, because the engine drops an option
-   * word there but keeps its value: a rule "-r 5" leaves "5" as a start address.
+   * word there but keeps its value, so for example a rule "-r 5" leaves "5"
+   * as a start address.
    */
   String crawlProfileText() {
     final Map<String, String> file = ProfileFormat.toFile(valuesOf(map));

@@ -52,7 +52,7 @@ final class ResumeArgv {
     return digitsAfter(token, "-iC");
   }
 
-  /** A cache mode word, such as --cache=0 or -C0. */
+  /** Is TOKEN a cache mode word, such as --cache=0 or -C0? */
   private static boolean isCacheToken(final String token) {
     return digitsAfter(token, "-C") || digitsAfter(token, "--cache=");
   }
