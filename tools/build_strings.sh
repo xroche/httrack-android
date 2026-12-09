@@ -4,7 +4,7 @@
 # Convert httrack lang/*;txt files into android xml resources
 
 # usage: $0 path-to/lang path-to/res [path-to/lang-symbols.tsv]
-# lang-symbols.tsv defaults to the one next to the lang directory
+# lang-symbols.tsv defaults to the one inside the lang directory, else the one next to it
 # example:
 #	rm -rf res/values-?? res/values-??-r??	# language dirs only: values-* also takes the
 #					# hand-kept values-v34, values-night and the rest
@@ -41,7 +41,9 @@ function put_str {
 
 test -d "$1" || ! echo "lang directory not found: $1" >&2 || exit 1
 test -d "$2" || ! echo "res directory not found: $2" >&2 || exit 1
-symtab="${3:-$1/../lang-symbols.tsv}"
+symtab="$1/lang-symbols.tsv"
+test -f "$symtab" || symtab="$1/../lang-symbols.tsv"
+symtab="${3:-$symtab}"
 test -f "$symtab" || ! echo "lang-symbols.tsv not found: $symtab (give its path as the 3rd argument)" >&2 || exit 1
 
 # The string rows are the translatable ones, in file order, so a text several
