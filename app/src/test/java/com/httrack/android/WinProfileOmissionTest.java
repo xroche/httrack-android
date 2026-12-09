@@ -21,7 +21,7 @@ import org.junit.Test;
 
 /**
  * A save must not state a setting nobody chose, under the policy the engine's
- * shared winprofile-keys.tsv pins.
+ * shared data/winprofile-keys.tsv pins.
  */
 public class WinProfileOmissionTest {
   /* Our default is the shared one for every agreed key but this: our action
@@ -43,7 +43,7 @@ public class WinProfileOmissionTest {
 
   /* A table we cannot read is a failure and never a skip. */
   private static Map<String, String[]> sharedTable() throws IOException {
-    final File table = TestSources.engineFile("winprofile-keys.tsv");
+    final File table = TestSources.engineFile("data/winprofile-keys.tsv");
     final Map<String, String[]> rows = new LinkedHashMap<String, String[]>();
     for (final String raw : TestSources.read(table).split("\n")) {
       final String line = raw.endsWith("\r") ? raw.substring(0,

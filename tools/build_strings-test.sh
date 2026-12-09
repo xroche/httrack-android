@@ -13,7 +13,7 @@ trap 'rm -rf "$tmp"' EXIT
 # share one English text here, as 27 of the real texts do. The columns are
 # tab-separated, so write the file with printf rather than a quoted heredoc.
 mkdir -p "$tmp/lang" "$tmp/res/values"
-printf '# a comment row, as the real file carries five of\n' >"$tmp/lang-symbols.tsv"
+printf '# a comment row, as the real file carries five of\n' >"$tmp/lang/lang-symbols.tsv"
 printf '%s\t%s\t%s\n' \
     language LANGUAGE_1 Francais \
     meta LANGUAGE_NAME LANGUAGE_NAME \
@@ -26,7 +26,7 @@ printf '%s\t%s\t%s\n' \
     string LISTDEF_1 'One\nTwo' \
     string LANG_LITERAL LANG_OK \
     string LANG_B3 Cancel \
-    string LANG_INFO 'Info type:' >>"$tmp/lang-symbols.tsv"
+    string LANG_INFO 'Info type:' >>"$tmp/lang/lang-symbols.tsv"
 
 cat >"$tmp/res/values/strings.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
@@ -200,10 +200,10 @@ fi
 engine="$HERE/../app/src/main/jni/httrack"
 if ! test -d "$engine/lang"; then
     echo "SKIP: no engine submodule, so the pinned table is unchecked" >&2
-elif ! test -f "$engine/lang-symbols.tsv"; then
+elif ! test -f "$engine/lang/lang-symbols.tsv"; then
     bad "the pinned engine carries lang-symbols.tsv"
 else
-    table="$engine/lang-symbols.tsv"
+    table="$engine/lang/lang-symbols.tsv"
     sym="$(awk -F'\t' '$1 == "string" { print $2; exit }' "$table")"
     text="$(awk -F'\t' '$1 == "string" { print $3; exit }' "$table")"
     # A glob, not find piped to head, which pipefail turns into a failure.

@@ -27,7 +27,7 @@ public class CrawlArgvGoldenTest {
   private static final String VALUES[] = { "demo", "http://example.com/ http://example.org/", "1",
       "3", "1", "4", "0", "0", "+*.png -*.zip", "1", "Mozilla/5.0 (probe)", "fr,en,*" };
 
-  /** What hts_winprofile_argv() returned for that map's profileText() at engine 76ef28aa. */
+  /** What hts_winprofile_argv() returned for that map's profileText() at engine fc0da9d0. */
   private static final String ENGINE[] = { "-r3", "-%e1", "--cache=0", "--extended-parsing",
       "-s2", "-u1", "--updatehack", "--urlhack", "-N0", "-L0", "--search-index=0", "-p3", "-D",
       "-a", "-K0", "-c4", "--keep-alive=0", "--single-log", "--httpproxy-ftp", "-F",

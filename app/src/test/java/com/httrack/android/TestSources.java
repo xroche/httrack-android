@@ -95,7 +95,7 @@ final class TestSources {
     return read(new File(dir("src/main/jni"), name));
   }
 
-  /** A file of the pinned engine submodule, such as "winprofile-keys.tsv". */
+  /** A file of the pinned engine submodule, such as "data/winprofile-keys.tsv". */
   static File engineFile(final String name) {
     return new File(dir("src/main/jni/httrack"), name);
   }

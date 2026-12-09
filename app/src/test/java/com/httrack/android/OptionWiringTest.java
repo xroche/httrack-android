@@ -151,7 +151,7 @@ public class OptionWiringTest {
   /** The value count the engine's key table gives each list key, as list:BASE:COUNT. */
   private static Map<String, Integer> engineChoices() throws Exception {
     final Map<String, Integer> counts = new TreeMap<String, Integer>();
-    for (final String line : TestSources.read(TestSources.engineFile("winprofile-keys.tsv"))
+    for (final String line : TestSources.read(TestSources.engineFile("data/winprofile-keys.tsv"))
         .split("\n")) {
       final String[] cols = line.split("\t");
       if (cols.length > 3 && cols[3].startsWith("list:0:")) {
