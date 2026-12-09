@@ -186,6 +186,7 @@ fi
 
 # The engine is moving the table into lang/, so the default looks there first.
 mv "$tmp/lang-symbols.tsv" "$tmp/lang/"
+printf '# a decoy with no rows, so a root table read first drops every symbol\n' >"$tmp/lang-symbols.tsv"
 cp "$out" "$tmp/table-beside.xml"
 rm -rf "$tmp/res/values-fr"
 bash "$SUT" "$tmp/lang" "$tmp/res" >/dev/null 2>"$err" || true
