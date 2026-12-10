@@ -106,6 +106,17 @@ public class ResumeArgvTest {
     assertAheadOfEveryUrl(out);
   }
 
+  /** The engine spells the box --cache=N, ticked or not, and either undoes the resume. */
+  @Test
+  public void theEnginesCacheOptionIsDropped() {
+    for (final String cache : new String[] { "--cache=0", "--cache=2" }) {
+      final String[] out = retry("httrack", "-O", "/t", URL, cache, "-%P");
+      assertArrayEquals(cache, new String[] { "httrack", "-iC1", "-O", "/t", URL, "-%P" }, out);
+    }
+    assertArrayEquals(new String[] { "httrack", "-iC1", "-O", "/t", URL, "--cache" },
+        retry("httrack", "-O", "/t", URL, "--cache"));
+  }
+
   @Test
   public void updateAndAnUntickedCacheBothGo() {
     final String[] out = retry("httrack", "-O", "/t", "-iC2", URL, "-C0");

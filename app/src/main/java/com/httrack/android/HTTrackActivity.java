@@ -1027,12 +1027,14 @@ public class HTTrackActivity extends FragmentActivity {
   }
 
   /**
-   * Trunk to mapper's buildCommandline(), plus what a saved login needs. See
+   * The mapper's command line, plus what a saved login needs. See
    * {@link BrowserLoginPolicy#withLogin}, which owns that decision.
    *
    * @return the engine options, the bundle folder last
+   * @throws IOException
+   *           if the engine cannot read the settings
    */
-  public synchronized List<String> buildCommandline() {
+  public synchronized List<String> buildCommandline() throws IOException {
     return BrowserLoginPolicy.withLogin(mapper.buildCommandline(),
         StoragePaths.loginBundleDir(getFilesDir(), mapper.getProjectName()));
   }
@@ -2068,15 +2070,17 @@ public class HTTrackActivity extends FragmentActivity {
       // Scheduling over a live job id would cancel the execution it is already running.
       return true;
     }
+    final List<String> options;
     try {
       // Written here, while the widgets are live, so the headless job only takes the lock.
       serialize();
+      options = buildCommandline();
     } catch (final IOException io) {
-      Log.w(getClass().getSimpleName(), "could not write the profile before scheduling", io);
+      Log.w(getClass().getSimpleName(), "could not prepare the crawl before scheduling", io);
       return false;
     }
     return MirrorJobService.schedule(this, mapper.getProjectName(), getTargetFile(),
-        getProjectRootFile(), getResourceFile(), buildCommandline());
+        getProjectRootFile(), getResourceFile(), options);
   }
 
   /**

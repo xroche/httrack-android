@@ -1,37 +1,33 @@
 package com.httrack.android;
 
 /**
- * Whether the cache checkbox reaches the engine as -C0. The engine raises HTS_CACHE_PRIORITY on
- * finding hts-cache/hts-in_progress.lock and only then parses -C, so a -C0 undoes the resume and
- * re-downloads the whole site. No Android type appears here, so the decision can be checked
- * against its truth table.
+ * What becomes of the engine's cache option on Continue. The engine raises HTS_CACHE_PRIORITY on
+ * finding hts-cache/hts-in_progress.lock and only then parses --cache, so --cache=0 or --cache=2
+ * would undo the resume.
  */
 final class CachePolicy {
   /** Action radio index of "Continue interrupted download". */
   static final int ACTION_CONTINUE = 0;
 
+  static final String CACHE_PRIORITY_OPTION = "-C1";
+
   private CachePolicy() {
   }
 
   /**
-   * Is the cache option emitted?
+   * Does the action need cache priority, so the engine's cache option gives way to -C1?
    *
    * @param action
    *          the action radio value, or null when no mirror exists to continue or update
-   * @param cachePreference
-   *          the cache checkbox value
-   * @return true when -C0 must reach the engine
    */
-  static boolean emitsCacheOption(final String action,
-      final String cachePreference) {
-    final Integer box = OptionValues.leadingInt(cachePreference);
-    return !isContinue(action) && box != null && box.intValue() == 0;
-  }
-
-  /** Does the action select "Continue interrupted download"? */
-  private static boolean isContinue(final String action) {
-    // Read as MultipleChoicesOption reads it, so " 0" is Continue as much as "0".
+  static boolean prioritizesCache(final String action) {
+    // Read as the action word is picked, so " 0" is Continue as much as "0".
     final Integer index = OptionValues.leadingInt(action);
     return index != null && index.intValue() == ACTION_CONTINUE;
+  }
+
+  /** Is WORD the cache option hts_winprofile_argv() sends, --cache=N? */
+  static boolean isCacheOption(final String word) {
+    return word != null && word.startsWith("--cache=");
   }
 }

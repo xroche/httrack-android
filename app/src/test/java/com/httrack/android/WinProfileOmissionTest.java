@@ -21,7 +21,7 @@ import org.junit.Test;
 
 /**
  * A save must not state a setting nobody chose, under the policy the engine's
- * shared winprofile-keys.tsv pins.
+ * shared data/winprofile-keys.tsv pins.
  */
 public class WinProfileOmissionTest {
   /* Our default is the shared one for every agreed key but this: our action
@@ -37,13 +37,15 @@ public class WinProfileOmissionTest {
 
   private static final int KEY = 0;
   private static final int OWNERS = 1;
+  private static final int TICKED = 4;
+  private static final int UNTICKED = 5;
   private static final int DEFAULT_STATE = 7;
   private static final int DEFAULT_VALUE = 8;
   private static final int EMPTY_MEANS = 9;
 
   /* A table we cannot read is a failure and never a skip. */
   private static Map<String, String[]> sharedTable() throws IOException {
-    final File table = TestSources.engineFile("winprofile-keys.tsv");
+    final File table = TestSources.engineFile("data/winprofile-keys.tsv");
     final Map<String, String[]> rows = new LinkedHashMap<String, String[]>();
     for (final String raw : TestSources.read(table).split("\n")) {
       final String line = raw.endsWith("\r") ? raw.substring(0,
@@ -57,6 +59,18 @@ public class WinProfileOmissionTest {
     }
     assertTrue("table holds " + rows.size() + " rows", rows.size() > 90);
     return rows;
+  }
+
+  /* The app matches these engine words, so a respelling in the engine must red here. */
+  @Test
+  public void theEngineWordsWeMatchAreTheTablesSpelling() throws IOException {
+    final Map<String, String[]> table = sharedTable();
+    assertEquals(table.get("Cookies")[UNTICKED], BrowserLoginPolicy.COOKIES_OFF);
+    assertTrue(CachePolicy.isCacheOption(table.get("Cache")[TICKED]));
+    assertTrue(CachePolicy.isCacheOption(table.get("Cache")[UNTICKED]));
+    assertTrue(CommandlineTokens.hasSelfContainedConflict(Arrays.asList(
+        table.get("MailIndex")[TICKED], table.get("SingleFile")[TICKED])));
+    assertEquals(table.get("Warc")[TICKED], OptionsMapper.WARC_OPTION);
   }
 
   private static Map<String, String> ourDefaults() {

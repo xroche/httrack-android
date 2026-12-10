@@ -374,21 +374,21 @@ public class BrowserLoginPolicyTest {
   }
 
   /**
-   * The whole argv decision, which no grep over the activity could hold: -b0 voids a saved
+   * The whole argv decision, which no grep over the activity could hold: --cookies=0 voids a saved
    * login in silence, and without --bundle-dir the engine looks for the bundle beside the
    * mirror, in shared storage.
    */
   @Test
   public void aSavedLoginDecidesTwoThingsAboutTheArgv() throws IOException {
     final File dir = tmp.newFolder("logins", "P");
-    final List<String> named = Arrays.asList("-b0", "-c2", WRITTEN);
-    final List<String> plain = Arrays.asList("-b0", "-c2", "https://a.example/");
+    final List<String> named = Arrays.asList("--cookies=0", "-c2", WRITTEN);
+    final List<String> plain = Arrays.asList("--cookies=0", "-c2", "https://a.example/");
 
     // A start URL names a bundle, so the unticked cookie box loses.
     assertEquals(Arrays.asList("-c2", WRITTEN, "--bundle-dir", dir.getAbsolutePath()),
         BrowserLoginPolicy.withLogin(named, dir));
     // No bundle named, so the user's own choice stands.
-    assertEquals(Arrays.asList("-b0", "-c2", "https://a.example/", "--bundle-dir",
+    assertEquals(Arrays.asList("--cookies=0", "-c2", "https://a.example/", "--bundle-dir",
         dir.getAbsolutePath()), BrowserLoginPolicy.withLogin(plain, dir));
     // No folder, so no option: a project that never saved a login has none.
     assertEquals(Arrays.asList("-c2", WRITTEN), BrowserLoginPolicy.withLogin(named, null));

@@ -729,6 +729,53 @@ JNICALL jint Java_com_httrack_android_jni_HTTrackLib_checkArgv(JNIEnv* env,
   return bad_index;
 }
 
+JNICALL jobjectArray Java_com_httrack_android_jni_HTTrackLib_winprofileArgv(JNIEnv* env,
+                                                                           jclass clazz,
+                                                                           jstring oprofile) {
+  const char *profile;
+  char **argv;
+  int argc = 0, i;
+  jclass cls;
+  jobjectArray result = NULL;
+
+  UNUSED(clazz);
+  if (oprofile == NULL) {
+    throwNPException(env, "null profile");
+    return NULL;
+  }
+  if (engineFaulted) {
+    return NULL;
+  }
+  profile = (*env)->GetStringUTFChars(env, oprofile, NULL);
+  if (profile == NULL) {
+    return NULL;
+  }
+  argv = hts_winprofile_argv(profile, strlen(profile), &argc);
+  (*env)->ReleaseStringUTFChars(env, oprofile, profile);
+  if (argv == NULL) {
+    return NULL;
+  }
+  cls = (*env)->FindClass(env, "java/lang/String");
+  if (cls != NULL) {
+    result = (*env)->NewObjectArray(env, argc, cls, NULL);
+    (*env)->DeleteLocalRef(env, cls);
+  }
+  for (i = 0; result != NULL && i < argc; i++) {
+    jobject word = newStringSafe(env, argv[i]);
+
+    if (word == NULL) {
+      (*env)->DeleteLocalRef(env, result);
+      result = NULL;
+    } else {
+      (*env)->SetObjectArrayElement(env, result, i, word);
+      /* Deleted here, because the local reference table holds about 512. */
+      (*env)->DeleteLocalRef(env, word);
+    }
+  }
+  hts_winprofile_argv_free(argv);
+  return result;
+}
+
 /* A new HTTrackLib.LoginBundle, or NULL with the exception pending. Looked up
  * here rather than cached, because one login writes one bundle. */
 static jobject newLoginBundle(JNIEnv* env, jstring url, jint cookies, jint hosts) {
