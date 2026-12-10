@@ -42,50 +42,6 @@ public final class CommandlineTokens {
   }
 
   /**
-   * Split a scan-rules field value into the rules and addresses it may pass on. A dropped option
-   * takes the next word with it, unless that word is a rule. A tampered profile could otherwise
-   * pass -V and run a command, or name a saved login, which only the URL field may do.
-   */
-  public static List<String> filterTokens(final String value) {
-    final List<String> out = new ArrayList<String>();
-    if (value == null) {
-      return out;
-    }
-    boolean afterOption = false;
-    for (final String token : normalizeLine(value).split(" ")) {
-      if (afterOption && !isOptionLike(token)) {
-        // The value of the option just dropped.
-        afterOption = false;
-        continue;
-      }
-      afterOption = isReadAsOption(token);
-      if (token.length() != 0 && !afterOption && isAllowedAddress(token)
-          && !percentDecoded(token).contains(BrowserLoginPolicy.BUNDLE_SUFFIX)) {
-        out.add(token);
-      }
-    }
-    return out;
-  }
-
-  /** Would the engine read TOKEN as an option rather than as a scan rule or an address? */
-  static boolean isReadAsOption(final String raw) {
-    // The engine reads a leading -& as -% before it looks at the word.
-    final String token = raw.startsWith("-&") ? "-%" + raw.substring(2) : raw;
-    if (token.equals("+")) {
-      return true;
-    } else if (!token.startsWith("-")) {
-      return false;
-    } else if (token.length() == 1 || token.charAt(1) == '-') {
-      return true;
-    }
-    // As in hts_rule_would_be_read_as_opt(), a dot marks a host unless a '%' is there.
-    if (token.indexOf('.') != -1 && token.indexOf('%') == -1) {
-      return false;
-    }
-    return token.indexOf('/') == -1 && token.indexOf('*') == -1;
-  }
-
-  /**
    * May TOKEN, a scan rule or an address, go on the command line? An address may not start
    * with '@', nor name a scheme but http, https or ftp, because file: reads a local file, nor
    * hold ?>post, because ?>postfile: sends a local file. The engine decodes %XX twice and HTML

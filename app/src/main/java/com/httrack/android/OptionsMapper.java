@@ -30,7 +30,6 @@ import java.io.UnsupportedEncodingException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -58,8 +57,6 @@ public class OptionsMapper {
 
   /* The action radio's -iC word by index, Continue then Update. A new mirror sends none. */
   private static final String ACTION_WORDS[] = { "-iC1", "-iC2" };
-
-  static final String WARC_OPTION = "--warc";
 
   // Fields used in serialization
   // note: names tend to match the Windows winprofile.ini version
@@ -1112,25 +1109,12 @@ public class OptionsMapper {
     }
   }
 
-  static final String FILTERS_KEY = "WildCardFilters";
-
   /**
-   * The profile hts_winprofile_argv() reads for this crawl, not the file
-   * serialize() saves. Every key holding a value is stated, and the scan rules
-   * keep only what filterTokens() passes, because the engine drops an option
-   * word there but keeps its value, so for example a rule "-r 5" leaves "5"
-   * as a start address.
+   * Builds the profile hts_winprofile_argv() reads for this crawl, not the file
+   * serialize() saves. It states every key holding a value.
    */
   String crawlProfileText() {
     final Map<String, String> file = ProfileFormat.toFile(valuesOf(map));
-    final String filters = file.get(FILTERS_KEY);
-    if (filters != null) {
-      final StringBuilder kept = new StringBuilder();
-      for (final String token : CommandlineTokens.filterTokens(filters)) {
-        kept.append(kept.length() != 0 ? " " : "").append(token);
-      }
-      file.put(FILTERS_KEY, kept.toString());
-    }
     final StringBuilder text = new StringBuilder();
     for (final Map.Entry<String, String> line : file.entrySet()) {
       if (line.getValue() != null) {
@@ -1154,7 +1138,7 @@ public class OptionsMapper {
   }
 
   /**
-   * The engine's options plus -iC, the URLs, and the cookies and WARC files.
+   * Returns the engine's options plus -iC, the URLs and the cookies file.
    *
    * @param engineOptions
    *          what hts_winprofile_argv() read from {@link #crawlProfileText()},
@@ -1179,11 +1163,8 @@ public class OptionsMapper {
       args.add(resume && CachePolicy.isCacheOption(word)
           ? CachePolicy.CACHE_PRIORITY_OPTION : word);
     }
-    // The engine sends neither the cookies file nor the WARC file. WARC needs its box ticked.
+    // The engine does not send the cookies file.
     addValue(args, "-%K", getMap(R.id.editCookiesFile));
-    if (Arrays.asList(engineOptions).contains(WARC_OPTION)) {
-      addValue(args, "--warc-file", getMap(R.id.editWarcFile));
-    }
     return args;
   }
 
