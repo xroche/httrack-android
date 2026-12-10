@@ -12,7 +12,7 @@ import org.junit.Test;
 
 /**
  * What the app adds around the engine's words: hts_winprofile_argv() reads the profile, and the
- * action, the start URLs, the cookies file and the WARC name stay ours.
+ * action, the start URLs and the cookies file stay ours.
  */
 public class OptionsEmissionTest {
   private static final String[] ENGINE = { "-r3", "--cache=2", "-s2", "+*.png" };
@@ -67,15 +67,12 @@ public class OptionsEmissionTest {
     assertEquals(with(list(), ENGINE), mapper(R.id.editCookiesFile, "").commandline(ENGINE));
   }
 
-  /* The engine reads no WarcFile key, and the name switches WARC on by itself. */
+  /* The engine sends the WARC name, so it goes in the profile and not after it. */
   @Test
-  public void theWarcNameNeedsTheEngineToSendWarc() throws IOException {
-    final OptionsMapper named = mapper(R.id.editWarcFile, "site");
-    assertEquals(list("--warc", "--warc-file", "site"),
-        named.commandline(new String[] { "--warc" }));
-    assertEquals(list("-s2"), named.commandline(new String[] { "-s2" }));
-    assertEquals(list("--warc"),
-        mapper(R.id.editWarcFile, "").commandline(new String[] { "--warc" }));
+  public void theWarcNameIsTheEnginesToSend() throws IOException {
+    final OptionsMapper named = mapper(R.id.checkWarc, "1", R.id.editWarcFile, "site");
+    assertTrue(lines(named).contains("WarcFile=site"));
+    assertEquals(list("--warc"), named.commandline(new String[] { "--warc" }));
   }
 
   private static List<String> lines(final OptionsMapper mapper) {
@@ -111,11 +108,11 @@ public class OptionsEmissionTest {
     assertTrue(lines.contains("Dos=2"));
   }
 
-  /* The engine drops an option word in the filter field but keeps its value, here 5 and x. */
+  /* The engine drops an option in the filter field with the word after it. */
   @Test
-  public void theFilterFieldKeepsOurGuard() {
+  public void theFilterFieldReachesTheEngineAsTyped() {
     final List<String> lines = lines(mapper(R.id.editRules, "+*.png -r 5 -%P x -*.zip"));
-    assertTrue(lines.toString(), lines.contains("WildCardFilters=+*.png -*.zip"));
+    assertTrue(lines.toString(), lines.contains("WildCardFilters=+*.png -r 5 -%%P x -*.zip"));
   }
 
   @Test(expected = IOException.class)

@@ -4,11 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.Test;
 
@@ -47,46 +44,14 @@ public class ImportProfileHardeningTest {
     assertFalse(CommandlineTokens.isOptionLike("http://x/"));
   }
 
-  /** The scan-rules field keeps every rule and plain address the app itself writes there. */
-  @Test
-  public void keepsTheDefaultRulesAndPlainAddresses() throws IOException {
-    final Matcher m = Pattern.compile("\"WildCardFilters\",\\s*\"([^\"]*)\"")
-        .matcher(TestSources.javaSource("OptionsMapper"));
-    assertTrue("no WildCardFilters default", m.find());
-    assertEquals(Arrays.asList(m.group(1).split(" ")), CommandlineTokens.filterTokens(m.group(1)));
-    final String kept = "-www.ads.com -*/private/* +mime:text/* -*.gif% "
-        + "-/private/ http://a.example/ HTTPS://b.example/ ftp://c.example/ www.d.example "
-        + "d.example:8080/x localhost:8080/x";
-    assertEquals(Arrays.asList(kept.split(" ")), CommandlineTokens.filterTokens(kept));
-  }
-
-  /** A tampered profile must not pass an option through the scan-rules field. */
-  @Test
-  public void dropsOptionsWithTheirValues() {
-    assertEquals(Arrays.asList("+*.zip", "-*.exe"), CommandlineTokens.filterTokens(
-        "-V touch +*.zip -%W lib.so -O /sdcard/x -%L /x --user-agent x -*.exe -%c0.5 - +"
-        + " --proxy=evil.example:8080"));
-    // A rule after an option is kept, and ends the option's value.
-    assertEquals(Arrays.asList("+*.zip", "http://a/"),
-        CommandlineTokens.filterTokens("-r5 +*.zip http://a/"));
-    assertEquals(Arrays.asList("-www.x.com"), CommandlineTokens.filterTokens("-O -www.x.com"));
-    // -& is -% to the engine, so -&c0.5V is a rate then -V.
-    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens("-&c0.5V touch"));
-    // Only one word goes as the value.
-    assertEquals(Arrays.asList("www.ok.example"),
-        CommandlineTokens.filterTokens("-V touch www.ok.example"));
-    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens("   "));
-    assertEquals(Arrays.asList(), CommandlineTokens.filterTokens(""));
-  }
-
   /** file: reads a local file and @ a local list, so only web addresses pass. */
   @Test
   public void dropsLocalAddresses() {
-    assertEquals(Arrays.asList("+*.zip"), CommandlineTokens.filterTokens(
-        "file:///etc/passwd FILE:///x @list gopher://x +*.zip"));
+    assertEquals(Arrays.asList("ftp://a/"), CommandlineTokens.urlTokens(
+        "file:///etc/passwd FILE:///x @list gopher://x ftp://a/"));
   }
 
-  /** The URL field takes the same address check, but may name a saved login. */
+  /** The URL field refuses local addresses, but may name a saved login. */
   @Test
   public void urlFieldDropsLocalAddresses() {
     assertEquals(Arrays.asList("http://b.example/#httrack-bundle=login", "localhost:8080/x"),
@@ -97,10 +62,9 @@ public class ImportProfileHardeningTest {
   /** The engine decodes %XX in an address before it reads the scheme. */
   @Test
   public void dropsEncodedLocalAddresses() {
-    assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.filterTokens(
+    assertEquals(Arrays.asList("http://a.example/a%20b"), CommandlineTokens.urlTokens(
         "%66ile:///x fil%65:///x %46ILE://x %20file:///x %40list http://a.example/a%20b"
             + " http://a.example/?>postfile:/x http://a.example/%3F%3Epost:x"
-            + " http://a.example/#httrack-bundle=login"
             + " http://a.example/x&quest;&gt;postfile:/x fil&#101;:///x file&colon;///x"
             + " http://a.example/x?&GT;post:x"
             + " http://file:///x file:\\\\/x %%366ile:///x"));

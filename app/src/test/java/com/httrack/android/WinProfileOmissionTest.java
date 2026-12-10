@@ -70,7 +70,6 @@ public class WinProfileOmissionTest {
     assertTrue(CachePolicy.isCacheOption(table.get("Cache")[UNTICKED]));
     assertTrue(CommandlineTokens.hasSelfContainedConflict(Arrays.asList(
         table.get("MailIndex")[TICKED], table.get("SingleFile")[TICKED])));
-    assertEquals(table.get("Warc")[TICKED], OptionsMapper.WARC_OPTION);
   }
 
   private static Map<String, String> ourDefaults() {
