@@ -74,7 +74,7 @@ jobs:
       - run: python3 tools/ci/compare-apks-test.py
       # This runs here too: the string generator has no other check.
       - run: tools/build_strings-test.sh
-      - run: tools/ci/jni-transfers-test.sh
+      - run: tools/ci/jni-host-tests.sh
       - name: Check arm64 branch protection
         env:
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}

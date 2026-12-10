@@ -24,6 +24,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <android/log.h>
 
+#include "htslibjni-utf8.h"
+
 /* httrack-to-android error level dispatch */
 static int get_android_prio(const int type) {
   switch(type & 0xff) {
@@ -125,46 +127,6 @@ typedef struct jni_context_t {
   hts_transfer *transfers;
   size_t transfers_cap;
 } jni_context_t;
-
-/* Sanitize server-controlled bytes to well-formed modified UTF-8 (invalid sequences, including
-   4-byte forms, become '?'), so hostile input cannot reach NewStringUTF, which aborts under
-   CheckJNI. Caller frees the result. */
-static char *sanitizeModifiedUtf8(const char *s) {
-  const size_t len = strlen(s);
-  char *const out = malloc(len + 1);
-  if (out != NULL) {
-    const unsigned char *const in = (const unsigned char *) s;
-    size_t i = 0, j = 0;
-    while (i < len) {
-      const unsigned char c = in[i];
-      unsigned int seq = 0;
-      if (c <= 0x7F) {
-        seq = 1;
-      } else if (c >= 0xC2 && c <= 0xDF) {
-        if (i + 1 < len && (in[i + 1] & 0xC0) == 0x80) {
-          seq = 2;
-        }
-      } else if (c >= 0xE0 && c <= 0xEF) {
-        /* Reject overlong E0 80..9F; surrogate halves (ED A0..BF) stay, they are valid here. */
-        const unsigned char lo = (c == 0xE0) ? 0xA0 : 0x80;
-        if (i + 2 < len && in[i + 1] >= lo && (in[i + 1] & 0xC0) == 0x80
-            && (in[i + 2] & 0xC0) == 0x80) {
-          seq = 3;
-        }
-      }
-      if (seq != 0) {
-        for (unsigned int k = 0; k < seq; k++) {
-          out[j++] = (char) in[i++];
-        }
-      } else {
-        out[j++] = '?';
-        i++;
-      }
-    }
-    out[j] = '\0';
-  }
-  return out;
-}
 
 /* NewStringUTF over sanitized bytes, so hostile input cannot reach it; NULL input yields NULL. */
 static jobject newStringSafe(JNIEnv *env, const char *s) {
