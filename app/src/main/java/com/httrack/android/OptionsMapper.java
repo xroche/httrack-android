@@ -1110,8 +1110,8 @@ public class OptionsMapper {
   }
 
   /**
-   * The profile hts_winprofile_argv() reads for this crawl, not the file
-   * serialize() saves. Every key holding a value is stated.
+   * Builds the profile hts_winprofile_argv() reads for this crawl, not the file
+   * serialize() saves. It states every key holding a value.
    */
   String crawlProfileText() {
     final Map<String, String> file = ProfileFormat.toFile(valuesOf(map));
@@ -1138,7 +1138,7 @@ public class OptionsMapper {
   }
 
   /**
-   * The engine's options plus -iC, the URLs and the cookies file.
+   * Returns the engine's options plus -iC, the URLs and the cookies file.
    *
    * @param engineOptions
    *          what hts_winprofile_argv() read from {@link #crawlProfileText()},
