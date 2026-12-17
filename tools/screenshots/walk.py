@@ -12,6 +12,7 @@ from shoot import (
     dump_nodes,
     id_is,
     present,
+    viewport,
     scroll_down,
     scroll_up,
     settle,
@@ -32,6 +33,7 @@ SERVE_PORT = 8099
 SITE_URL = f"http://{SITE_HOST}/"
 PROJECT = "Demo Project"
 BUTTON = "android.widget.Button"
+TABLET = False
 MANIFEST = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "expected-shots.txt"
 )
@@ -136,7 +138,17 @@ def dismiss_import_dialog():
 
 def tab_nodes(nodes=None):
     """Return the option tab buttons, the only Buttons with text on the menu."""
-    return [n for n in (nodes or dump_nodes()) if n["cls"] == BUTTON and n["text"]]
+    if nodes is None:
+        nodes = dump_nodes()
+    return [n for n in nodes if n["cls"] == BUTTON and n["text"]]
+
+
+def is_tablet():
+    """Does the screen take the app's sw600dp layout, which splits the options menu?"""
+    m = re.search(r"(\d+)\s*$", shell("wm density").strip())
+    if not m:
+        sys.exit("no density in wm density")
+    return min(viewport()) * 160 / int(m.group(1)) >= 600
 
 
 def menu_x():
@@ -164,6 +176,7 @@ def tab_buttons():
 
 
 def scroll_to_text(t):
+    """Scroll the menu until text t shows, or stop the walk."""
     for _ in range(8):
         if present(text_is(t)):
             return
@@ -176,19 +189,18 @@ def open_tab(title):
     """Open one option tab and wait for its page. Return True if it took the full screen."""
     scroll_to_text(title)
     tap_pred(text_is(title), f"tab {title}")
+    if TABLET:
+        settle(1.5)  # a tablet opens the page beside the list, under no new title
+        return False
 
-    # A phone opens the tab full screen, titled with the tab's name.
     def page(ns):
         return has(
             ns, lambda n: n["text"] == title and n["cls"] != BUTTON
         ) and not tab_nodes(ns)
 
-    if wait_for(page, f"tab {title}", 10):
-        return True
-    if any(n["text"] == title for n in tab_nodes()):
-        settle(1.5)  # a tablet opens the page beside the list, under no new title
-        return False
-    sys.exit(f"tab {title!r} did not open")
+    if not wait_for(page, f"tab {title}", 10):
+        sys.exit(f"tab {title!r} did not open")
+    return True
 
 
 def slug(s):
@@ -199,13 +211,13 @@ def check_mirror():
     """Fail unless the crawl saved the demo site's pages."""
     found = shell(
         f"find '/sdcard/HTTrack/Websites/{PROJECT}' -name 'page*.html'"
-    ).split()
+    ).splitlines()
     if len(found) < 10:
         sys.exit(f"the mirror holds {len(found)} demo pages: did serve.py answer?")
 
 
 def check_manifest():
-    """Fail unless the set has exactly the stems doc-images.py maps."""
+    """Fail unless the set has exactly the stems that doc-images.py in xroche/httrack maps."""
     with open(MANIFEST) as f:
         want = sorted(line.strip() for line in f if line.strip())
     got = sorted(f[:-4] for f in os.listdir(SHOTS) if f.endswith(".png"))
@@ -218,6 +230,8 @@ def check_manifest():
 
 
 def main():
+    global TABLET
+    TABLET = is_tablet()
     map_site_host()
     wipe_previous_mirror()
     plant_legacy_mirror()
@@ -243,7 +257,7 @@ def main():
     tap_pred(id_is("buttonOptions"), "Set options")
 
     def menu(ns):
-        return tab_nodes(ns) and not has(ns, id_is("buttonOptions"))
+        return bool(tab_nodes(ns)) and not has(ns, id_is("buttonOptions"))
 
     if not wait_for(menu, "options menu"):
         sys.exit("the options menu never showed")
@@ -263,7 +277,7 @@ def main():
     if not wait_for_pane("buttonStop", timeout=30):
         sys.exit("the progress pane never showed")
     settle(2.5)  # the first frame of the pane has no counters yet
-    if not wait_for_pane("buttonStop", timeout=0):
+    if not wait_for_pane("buttonStop", timeout=0):  # one check, no wait
         sys.exit("the crawl ended before the progress shot")
     shot("mirror_progress")
     finished = id_is("buttonNewProject")

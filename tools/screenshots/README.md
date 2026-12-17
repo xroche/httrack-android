@@ -17,8 +17,9 @@ gh workflow run screenshots.yml -R xroche/httrack-android -f engine=<sha>
 gh run download <run-id> -R xroche/httrack-android -n screenshots -D shots
 ```
 
-`BUILD.txt` in the artifact names the app version and the engine commit. A failed
-run uploads `screenshots-partial` instead, which is never a set to publish.
+`BUILD.txt` in the artifact names the app version and the engine commit, so check
+it before you publish a set. A failed run uploads `screenshots-partial` instead,
+which is never a set to publish.
 
 ## Run it locally
 

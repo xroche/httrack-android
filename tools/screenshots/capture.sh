@@ -80,3 +80,7 @@ mkdir -p "$out"
 SHOTS_DIR=$(cd "$out" && pwd) python3 "$here/walk.py"
 adb shell dumpsys package "$pkg" |
     awk '/versionName=/ && !n++ { gsub(/[ \r]/, ""); print }' >"$out/BUILD.txt"
+grep -q '^versionName=' "$out/BUILD.txt" || {
+    echo "dumpsys package named no versionName" >&2
+    exit 1
+}
