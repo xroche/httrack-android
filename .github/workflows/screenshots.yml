@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-24.04
     container: ghcr.io/xroche/httrack-android-build:latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash                      # the container's default is sh, which has no pipefail
     steps:
       - uses: actions/checkout@v7
         with:
