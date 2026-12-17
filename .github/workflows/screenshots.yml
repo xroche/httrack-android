@@ -1,0 +1,110 @@
+# Documentation screenshots: walk the app on an emulator and capture every screen.
+# Manual, and not part of the build gate. The artifact replaces httrack-works'
+# android-screenshots/shots/, which the engine's tools/doc-images.py reads.
+name: screenshots
+
+on:
+  # workflow_dispatch is only offered once the workflow is on the default branch.
+  push:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'tools/screenshots/**'
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 'engine commit or branch to build against (default: the pinned submodule)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: ghcr.io/xroche/httrack-android-build:latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive          # MUST be recursive: coucal is nested in httrack
+      # The version-bump ceremony shoots the new engine before the pin moves.
+      - name: Check out the engine to shoot
+        if: inputs.engine != ''
+        env:
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          cd app/src/main/jni/httrack
+          git fetch origin "$ENGINE"
+          git checkout --detach FETCH_HEAD
+          git submodule update --init --recursive
+      - name: Name the engine
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          echo "engine $(git -C app/src/main/jni/httrack rev-parse HEAD)"
+          grep -h 'define HTTRACK_VERSIONID' app/src/main/jni/httrack/src/htsglobal.h
+      - run: tools/ci/vendor-libiconv.sh
+      - run: tools/ci/fetch-openssl-statics.sh
+      - run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  capture:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The published set is 1440x3120 at 560 dpi, a Pixel 6 Pro panel.
+      - name: Create the emulator
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --licenses >/dev/null || true
+          "$sdk/sdkmanager" emulator platform-tools "$IMAGE" >/dev/null
+          echo no | "$sdk/avdmanager" create avd -n shots -k "$IMAGE" -d pixel_6_pro
+          ini="$HOME/.android/avd/shots.avd/config.ini"
+          for kv in hw.lcd.width=1440 hw.lcd.height=3120 hw.lcd.density=560 \
+            hw.keyboard=no hw.ramSize=3072; do
+            sed -i "/^${kv%%=*}[[:space:]]*=/d" "$ini"
+            echo "$kv" >>"$ini"
+          done
+      - name: Boot the emulator
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio \
+            -no-boot-anim -gpu swiftshader_indirect -no-snapshot -writable-system \
+            >emulator.log 2>&1 &
+      - name: Capture
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 25m bash tools/screenshots/capture.sh apk/app-debug.apk shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: emulator-log
+          path: emulator.log
