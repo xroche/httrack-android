@@ -80,11 +80,15 @@ jobs:
       - name: Create the emulator
         run: |
           set -euo pipefail
+          # Pinned, so avdmanager, the edit below and the emulator read one folder.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$sdk/sdkmanager" --licenses >/dev/null || true
           "$sdk/sdkmanager" emulator platform-tools "$IMAGE" >/dev/null
           echo no | "$sdk/avdmanager" create avd -n shots -k "$IMAGE" -d pixel_6_pro
-          ini="$HOME/.android/avd/shots.avd/config.ini"
+          ini="$ANDROID_AVD_HOME/shots.avd/config.ini"
           for kv in hw.lcd.width=1440 hw.lcd.height=3120 hw.lcd.density=560 \
             hw.keyboard=no hw.ramSize=3072; do
             sed -i "/^${kv%%=*}[[:space:]]*=/d" "$ini"
