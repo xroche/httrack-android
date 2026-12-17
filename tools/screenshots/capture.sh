@@ -30,13 +30,33 @@ fi
 
 # A fixed clock, battery and signal, so the frames differ only by what the app draws.
 adb shell settings put global sysui_demo_allowed 1
-for c in "command enter" "command clock -e hhmm 1200" \
+in_demo() {
+    case $(adb shell dumpsys activity service com.android.systemui) in
+    *isInDemoMode=true*) return 0 ;;
+    *) return 1 ;;
+    esac
+}
+demo() {
+    # shellcheck disable=SC2086 # each argument is several broadcast arguments
+    adb shell am broadcast -a com.android.systemui.demo -e $1 >/dev/null
+}
+# SystemUI drops the broadcast until it is up, a while after boot_completed.
+for _ in $(seq 60); do
+    demo "command enter"
+    in_demo && break
+    sleep 2
+done
+in_demo ||
+    {
+        echo "SystemUI never entered demo mode" >&2
+        exit 1
+    }
+for c in "command clock -e hhmm 1200" \
     "command battery -e level 100 -e plugged false" \
     "command network -e wifi show -e level 4 -e fully true" \
     "command network -e mobile hide" \
     "command notifications -e visible false"; do
-    # shellcheck disable=SC2086 # each entry is several broadcast arguments
-    adb shell am broadcast -a com.android.systemui.demo -e $c >/dev/null
+    demo "$c"
 done
 
 # A clean install, so the option pages show their defaults.

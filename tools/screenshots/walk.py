@@ -100,6 +100,7 @@ def dismiss_import_dialog():
         sys.exit(
             "no legacy-import dialog: every later shot would be numbered one lower"
         )
+    settle(4)  # a slow emulator draws the dialog before the screen behind it
     shot("legacy_import_dialog")
     tap_pred(text_is("Not now"), "Not now")
 
