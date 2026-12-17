@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
-"""Tiny multi-page site so the mirror 'progress' screen is real and controllable.
-Serves N interlinked pages with a small per-request delay; a full crawl takes a
-few seconds. walk.py resolves www.example.com to the device's own loopback and
-carries port 80 back here with adb reverse, so no capture shows a reader an
-address or a port they cannot use.
-"""
+"""Serve a small linked site slowly, so the crawl lasts long enough to shoot its progress."""
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 N = 14
-DELAY = 0.35
+DELAY = 0.7
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
 
 

@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Walk the HTTrack Android wizard on a running emulator/device and screenshot
-every step. Navigation is by resource-id / visible text (resolution-independent),
-so it survives a different screen size or a relabeled build.
-
-Usage: ANDROID_HOME must be set (or adb on PATH). Emulator/device already booted
-and the debug APK installed. Output PNGs land in $SHOTS_DIR/NN_label.png.
-"""
+"""adb and uiautomator helpers that walk.py drives the app with."""
 import os
 import re
 import subprocess
@@ -21,14 +15,15 @@ if not os.path.exists(ADB):
 SHOTS = os.environ.get("SHOTS_DIR") or os.path.join(os.getcwd(), "shots")
 
 _counter = 0
+_last_png = None
 
 
 def adb(*args, capture=True, check=True):
+    """Run adb and return its stdout. A failure stops the walk unless check is False."""
     r = subprocess.run([ADB, *args], capture_output=capture, check=False)
     if check and r.returncode != 0:
-        sys.stderr.write(
-            f"adb {' '.join(args)} -> {r.returncode}\n{r.stderr.decode(errors='replace')}\n"
-        )
+        err = r.stderr.decode(errors="replace") if capture else ""
+        sys.exit(f"adb {' '.join(args)} -> {r.returncode}\n{err}")
     return r.stdout if capture else None
 
 
@@ -41,11 +36,13 @@ def settle(sec=1.2):
 
 
 def dump_nodes():
-    """Return list of (node dict) from the current view hierarchy. Retries the
-    occasional 'could not get idle state' failure uiautomator throws."""
+    """Return the nodes of the current view hierarchy, retrying uiautomator's idle-state failure."""
     for _ in range(6):
+        adb(
+            "shell", "rm", "-f", "/sdcard/_d.xml"
+        )  # a failed dump must not reread the last one
         adb("shell", "uiautomator", "dump", "/sdcard/_d.xml", check=False)
-        xml = adb("shell", "cat", "/sdcard/_d.xml")
+        xml = adb("shell", "cat", "/sdcard/_d.xml", check=False)
         try:
             root = ET.fromstring(xml.decode(errors="replace"))
         except ET.ParseError:
@@ -103,8 +100,7 @@ _viewport = None
 
 
 def viewport():
-    """Current display size in pixels. Rotation changes it and `wm size` does not,
-    so the scrolls read it from the display rather than assuming a phone."""
+    """Return the display size in pixels, which `wm size` misreports after a rotation."""
     global _viewport
     if _viewport is None:
         m = re.search(r"cur=(\d+)x(\d+)", shell("dumpsys window displays"))
@@ -149,8 +145,7 @@ def ime_shown():
 
 
 def hide_keyboard():
-    """The IME covers the wizard's Next button; a single blind BACK isn't reliable,
-    so poll until it's actually down (BACK closes the IME before it navigates)."""
+    """Press BACK until the keyboard is down, because it covers the wizard's Next button."""
     for _ in range(4):
         if not ime_shown():
             return
@@ -159,9 +154,7 @@ def hide_keyboard():
 
 
 def clear_field():
-    """Field may carry a default/remembered value; wipe it so typing replaces
-    rather than appends. MOVE_END only reaches the end of the current line, so a
-    multi-line field keeps a tail the backspaces never see: delete forwards too."""
+    """Empty the focused field, deleting forwards too because MOVE_END stops at the line end."""
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     adb("shell", "input", "keyevent", *(["67"] * 120))  # 67 = KEYCODE_DEL
     adb("shell", "input", "keyevent", *(["112"] * 120))  # 112 = KEYCODE_FORWARD_DEL
@@ -170,13 +163,13 @@ def clear_field():
 def type_into(id_suffix, value):
     tap_pred(id_is(id_suffix), f"field {id_suffix}")
     clear_field()
-    # `input text` splits on spaces and chokes on shell metachars -> encode them.
+    # `input text` splits on spaces and breaks on shell characters, so escape them.
     enc = value.replace("%", "%%").replace(" ", "%s")
     enc = re.sub(r"([&<>|;()*\\\"'`$])", r"\\\1", enc)
     adb("shell", "input", "text", enc)
     settle(0.5)
     hide_keyboard()
-    # IME autocorrect may append a trailing space; compare trimmed.
+    # Autocorrect can append a space, so compare the trimmed text.
     if not find(
         lambda n: n["id"].endswith(":id/" + id_suffix) and n["text"].strip() == value
     ):
@@ -188,16 +181,21 @@ def back():
     settle()
 
 
-def shot(label, stem=None):
-    """Save the screen as NN_label.png in walk order, or as stem.png outside the count."""
-    global _counter
+def shot(label=None, stem=None):
+    """Save the screen as NN_label.png in walk order, or as stem.png outside the count.
+
+    Two identical shots in a row mean a tap never landed, so that stops the walk."""
+    global _counter, _last_png
     os.makedirs(SHOTS, exist_ok=True)
     path = os.path.join(SHOTS, (stem or f"{_counter:02d}_{label}") + ".png")
     png = adb("exec-out", "screencap", "-p")
-    with open(path, "wb") as f:
-        f.write(png)
     if not png.startswith(b"\x89PNG"):
         sys.exit(f"screencap returned no PNG for {path}")
+    if png == _last_png:
+        sys.exit(f"{path} repeats the previous shot: the screen did not change")
+    _last_png = png
+    with open(path, "wb") as f:
+        f.write(png)
     print(f"  shot {os.path.basename(path)} ({len(png)} bytes)")
     if stem is None:
         _counter += 1

@@ -20,13 +20,15 @@ wait_boot() {
 wait_boot
 adb root >/dev/null
 wait_boot
-if adb remount 2>&1 | grep -qi reboot; then
+case $(adb remount 2>&1) in
+*[Rr]eboot*)
     adb reboot
     wait_boot
     adb root >/dev/null
     wait_boot
     adb remount
-fi
+    ;;
+esac
 
 # A fixed clock, battery and signal, so the frames differ only by what the app draws.
 adb shell settings put global sysui_demo_allowed 1
@@ -37,12 +39,11 @@ in_demo() {
     esac
 }
 demo() {
-    # shellcheck disable=SC2086 # each argument is several broadcast arguments
-    adb shell am broadcast -a com.android.systemui.demo -e $1 >/dev/null
+    adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null
 }
 # SystemUI drops the broadcast until it is up, a while after boot_completed.
 for _ in $(seq 60); do
-    demo "command enter"
+    demo enter
     in_demo && break
     sleep 2
 done
@@ -51,13 +52,11 @@ in_demo ||
         echo "SystemUI never entered demo mode" >&2
         exit 1
     }
-for c in "command clock -e hhmm 1200" \
-    "command battery -e level 100 -e plugged false" \
-    "command network -e wifi show -e level 4 -e fully true" \
-    "command network -e mobile hide" \
-    "command notifications -e visible false"; do
-    demo "$c"
-done
+demo clock -e hhmm 1200
+demo battery -e level 100 -e plugged false
+demo network -e wifi show -e level 4 -e fully true
+demo network -e mobile hide
+demo notifications -e visible false
 
 # A clean install, so the option pages show their defaults.
 adb uninstall "$pkg" >/dev/null 2>&1 || true
@@ -66,7 +65,18 @@ adb install "$apk"
 python3 "$here/serve.py" "$port" &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
+for _ in $(seq 20); do
+    curl -fs -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 1
+done
+curl -fs -o /dev/null "http://127.0.0.1:$port/" ||
+    {
+        echo "serve.py does not answer on port $port" >&2
+        exit 1
+    }
 
 rm -rf "$out"
 mkdir -p "$out"
 SHOTS_DIR=$(cd "$out" && pwd) python3 "$here/walk.py"
+adb shell dumpsys package "$pkg" |
+    awk '/versionName=/ && !n++ { gsub(/[ \r]/, ""); print }' >"$out/BUILD.txt"

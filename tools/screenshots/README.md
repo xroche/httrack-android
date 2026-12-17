@@ -1,10 +1,11 @@
 # Documentation screenshots
 
 `walk.py` drives the debug APK on an emulator through `adb` and `uiautomator`. It
-saves one PNG per screen in walk order: `00a_first_run_permission`,
-`00_legacy_import_dialog`, the wizard panes, the options menu, every option tab,
-then `NN_mirror_progress` and `NN_mirror_finished`. The engine's
-`tools/doc-images.py` turns these names into `html/img/guide-droid-*.png`.
+saves one PNG per screen, numbered in walk order. `expected-shots.txt` lists every
+name, and the walk fails unless its set matches that list exactly. The engine's
+`tools/doc-images.py` in xroche/httrack turns these names into
+`html/img/guide-droid-*.png`. It reads them from the httrack-works
+`android-screenshots/shots/` folder, so copy the set there first.
 
 ## Run it on CI
 
@@ -15,6 +16,9 @@ Run the **screenshots** workflow and download the `screenshots` artifact. Pass
 gh workflow run screenshots.yml -R xroche/httrack-android -f engine=<sha>
 gh run download <run-id> -R xroche/httrack-android -n screenshots -D shots
 ```
+
+`BUILD.txt` in the artifact names the app version and the engine commit. A failed
+run uploads `screenshots-partial` instead, which is never a set to publish.
 
 ## Run it locally
 
@@ -30,9 +34,9 @@ bash tools/screenshots/capture.sh app/build/outputs/apk/debug/app-debug.apk shot
 - The crawl addresses `www.example.com` on port 80. `walk.py` maps the name to
   the device loopback, and `adb reverse` carries port 80 to `serve.py` on 8099.
 - A leftover mirror in `/sdcard/HTTrack` makes the crawl finish from cache, so
-  `walk.py` deletes it. Uninstalling the app does not, because it is public storage.
+  `walk.py` deletes it. Uninstalling the app does not delete it, because it is
+  public storage.
 - The legacy-import dialog opens only over a non-empty
-  `/sdcard/Download/HTTrack/Websites`, so `walk.py` creates one. Without that
-  dialog, every later shot would get a lower number.
-- The tabs are read from the options menu, so a new tab appears without an edit.
-  It renumbers the shots after it, so update `SCREENS` in `doc-images.py` too.
+  `/sdcard/Download/HTTrack/Websites`, so `walk.py` creates one.
+- The walk reads the tabs from the options menu. A new tab renumbers the shots
+  after it, so update `expected-shots.txt` and `SCREENS` in `doc-images.py`.

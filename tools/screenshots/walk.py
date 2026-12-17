@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Drive HTTrack Android end to end and screenshot each documentation step.
-
-Screens covered: the first-run storage prompt, the legacy-import dialog, the 5
-wizard panes (startup, project name, project setup, mirror progress, mirror
-finished) and every Options tab. capture.sh prepares the device and runs this.
-"""
+"""Drive the app end to end and shoot each documentation screen in walk order."""
 import os
 import re
 import sys
+import time
+
 from shoot import (
     SHOTS,
     adb,
@@ -27,18 +24,59 @@ from shoot import (
     PKG,
 )
 
-# The emulator reaches the host at 10.0.2.2, an address a reader cannot use, so
-# the shots crawl a documentation name mapped onto it instead. The name resolves
-# to the device's own loopback and adb reverse carries :80 back to the host's
-# serve.py, so no capture shows a port either.
+# The name maps to the device loopback and adb reverse carries port 80 to serve.py,
+# so no shot shows the emulator's host address or a port.
 SITE_HOST = "www.example.com"
 HOST_ALIAS = "127.0.0.1"
 SERVE_PORT = 8099
 SITE_URL = f"http://{SITE_HOST}/"
+PROJECT = "Demo Project"
+BUTTON = "android.widget.Button"
+MANIFEST = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "expected-shots.txt"
+)
+
+
+def wait_for(screen_ok, label, timeout=90):
+    """Poll the view hierarchy until screen_ok(nodes) holds. Return False on timeout."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            if screen_ok(dump_nodes()):
+                return True
+        except RuntimeError:
+            pass  # uiautomator cannot dump a screen that keeps redrawing
+        settle(1.5)
+    print(f"  timed out waiting for {label}")
+    return False
+
+
+def wait_for_pane(view_id, timeout):
+    """Poll dumpsys until our activity shows view_id. uiautomator fails on a redrawing pane."""
+    t0 = time.time()
+    while True:
+        top = shell("dumpsys activity top").split(f"ACTIVITY {PKG}/", 1)
+        ours = re.split(r"\n\s*(?:TASK|ACTIVITY) ", top[-1])[0] if len(top) == 2 else ""
+        if f"app:id/{view_id}" in ours:
+            return True
+        if time.time() - t0 >= timeout:
+            return False
+        settle(0.5)
+
+
+def has(nodes, pred):
+    return any(pred(n) for n in nodes)
+
+
+def relaunch():
+    adb("shell", "am", "force-stop", PKG)
+    settle(0.5)
+    adb("shell", "am", "start", "-n", ACT)
+    settle(2.5)
 
 
 def map_site_host():
-    """Resolve SITE_HOST to the host alias inside the emulator (needs -writable-system)."""
+    """Resolve SITE_HOST to the device loopback. The emulator needs -writable-system."""
     adb("root", check=False)
     adb("wait-for-device")
     settle(2)
@@ -51,52 +89,43 @@ def map_site_host():
         sys.exit(f"{SITE_HOST} unmapped: boot the emulator with -writable-system")
     adb("reverse", "--remove", "tcp:80", check=False)
     adb("reverse", "tcp:80", f"tcp:{SERVE_PORT}")
-    if "80" not in adb("reverse", "--list").decode(errors="replace"):
+    if f"tcp:80 tcp:{SERVE_PORT}" not in adb("reverse", "--list").decode(
+        errors="replace"
+    ):
         sys.exit("adb reverse tcp:80 refused: serve.py unreachable without a port")
 
 
 def wipe_previous_mirror():
-    """A leftover mirror makes the crawl finish from cache in 0s, so the progress shot
-    quietly repeats the finished screen, and any leftover under Websites/ un-greys the
-    startup pane's Browse button. Public storage keeps it across uninstalls."""
+    """Delete any old mirror, because the crawl would finish from its cache."""
     adb("shell", "rm -rf /sdcard/HTTrack")
 
 
 def plant_legacy_mirror():
-    """Since #164 the import prompt only opens over a non-empty Download/HTTrack/Websites,
-    so the shot needs one; the new root is elsewhere and stays untouched."""
+    """Create the non-empty old Websites folder that the import dialog needs."""
     old = "/sdcard/Download/HTTrack/Websites/OldProject"
     adb("shell", "mkdir", "-p", old)
     shell(f"echo '<html><body>old mirror</body></html>' > {old}/index.html")
 
 
 def first_run_permission():
-    """Shoot the app's own all-files prompt, which only opens while access is denied,
-    then grant both permissions the rest of the walk must not stop on."""
+    """Shoot the app's all-files prompt, which opens only while access is denied."""
     adb("shell", "appops", "set", PKG, "MANAGE_EXTERNAL_STORAGE", "default")
     relaunch()
-    if not wait_for(
-        lambda n: n["text"].startswith("Allow HTTrack all-files access"),
-        "first-run storage prompt",
-        timeout=30,
-    ):
+
+    def prompt(ns):
+        return has(ns, lambda n: n["text"].startswith("Allow HTTrack all-files access"))
+
+    if not wait_for(prompt, "first-run storage prompt", timeout=30):
         sys.exit("no first-run storage prompt: was all-files access already granted?")
     settle(4)  # the first launch toasts about rebuilding its resources
-    shot("first_run_permission", stem="00a_first_run_permission")
+    shot(stem="00a_first_run_permission")
     adb("shell", "appops", "set", PKG, "MANAGE_EXTERNAL_STORAGE", "allow")
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 
 
-def relaunch():
-    adb("shell", "am", "force-stop", PKG)
-    settle(0.5)
-    adb("shell", "am", "start", "-n", ACT)
-    settle(2.5)
-
-
 def dismiss_import_dialog():
-    """First launch offers to import legacy mirrors — capture it, then decline."""
-    if not present(text_is("Not now")):
+    """Shoot the legacy-import dialog, then decline it."""
+    if not wait_for(lambda ns: has(ns, text_is("Not now")), "legacy-import dialog", 30):
         sys.exit(
             "no legacy-import dialog: every later shot would be numbered one lower"
         )
@@ -105,77 +134,87 @@ def dismiss_import_dialog():
     tap_pred(text_is("Not now"), "Not now")
 
 
-def tab_nodes():
-    return [
-        n for n in dump_nodes() if n["cls"] == "android.widget.Button" and n["text"]
-    ]
+def tab_nodes(nodes=None):
+    """Return the option tab buttons, the only Buttons with text on the menu."""
+    return [n for n in (nodes or dump_nodes()) if n["cls"] == BUTTON and n["text"]]
 
 
 def menu_x():
-    """A tablet keeps the tab list in a left pane, so a centre swipe scrolls the
-    wrong half. Scroll under a tab button instead."""
+    """Return an x inside the tab list, because a tablet shows it as a left pane."""
     ns = tab_nodes()
     return ns[0]["center"][0] if ns else None
 
 
 def tab_buttons():
-    """Ordered, de-duplicated tab titles on the Options menu, scrolling to reveal
-    any below the fold. Tabs are the only Buttons with visible text here."""
+    """Return the tab titles in menu order, scrolling to reach the ones below the fold."""
     seen, order = set(), []
+    x = menu_x()
     for _ in range(6):
-        new = False
-        x = menu_x()
-        for n in tab_nodes():
-            if n["text"] not in seen:
-                seen.add(n["text"])
-                order.append(n["text"])
-                new = True
-        scroll_down(x)
-        settle(0.6)
+        new = [n["text"] for n in tab_nodes() if n["text"] not in seen]
+        seen.update(new)
+        order += new
         if not new:
             break
-    # back to top
+        scroll_down(x)
+        settle(0.6)
     for _ in range(6):
         scroll_up(x)
         settle(0.4)
     return order
 
 
-def tab_button_present(title):
-    """True while the tab list is still on screen, which is the tablet's split view."""
-    return any(n["text"] == title for n in tab_nodes())
-
-
 def scroll_to_text(t):
     for _ in range(8):
         if present(text_is(t)):
-            return True
+            return
         scroll_down(menu_x())
         settle(0.6)
-    return False
+    sys.exit(f"tab {t!r} not found on the options menu")
 
 
-def shot_bytes(label):
-    """Bytes of the one shot whose name ends in _label."""
-    names = [f for f in os.listdir(SHOTS) if f.endswith(f"_{label}.png")]
-    with open(os.path.join(SHOTS, names[0]), "rb") as f:
-        return f.read()
+def open_tab(title):
+    """Open one option tab and wait for its page. Return True if it took the full screen."""
+    scroll_to_text(title)
+    tap_pred(text_is(title), f"tab {title}")
+
+    # A phone opens the tab full screen, titled with the tab's name.
+    def page(ns):
+        return has(
+            ns, lambda n: n["text"] == title and n["cls"] != BUTTON
+        ) and not tab_nodes(ns)
+
+    if wait_for(page, f"tab {title}", 10):
+        return True
+    if any(n["text"] == title for n in tab_nodes()):
+        settle(1.5)  # a tablet opens the page beside the list, under no new title
+        return False
+    sys.exit(f"tab {title!r} did not open")
 
 
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
 
 
-def wait_for(pred, label, timeout=90):
-    import time
+def check_mirror():
+    """Fail unless the crawl saved the demo site's pages."""
+    found = shell(
+        f"find '/sdcard/HTTrack/Websites/{PROJECT}' -name 'page*.html'"
+    ).split()
+    if len(found) < 10:
+        sys.exit(f"the mirror holds {len(found)} demo pages: did serve.py answer?")
 
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        if present(pred):
-            return True
-        settle(1.5)
-    print(f"  timed out waiting for {label}")
-    return False
+
+def check_manifest():
+    """Fail unless the set has exactly the stems doc-images.py maps."""
+    with open(MANIFEST) as f:
+        want = sorted(line.strip() for line in f if line.strip())
+    got = sorted(f[:-4] for f in os.listdir(SHOTS) if f.endswith(".png"))
+    if got != want:
+        sys.exit(
+            f"the shots differ from {MANIFEST}:\n"
+            f"  missing {sorted(set(want) - set(got))}\n"
+            f"  extra   {sorted(set(got) - set(want))}"
+        )
 
 
 def main():
@@ -186,50 +225,53 @@ def main():
     relaunch()
     dismiss_import_dialog()
 
-    # Pane 1 — startup
+    def startup(ns):
+        return has(ns, id_is("buttonNext")) and not has(ns, text_is("Not now"))
+
+    if not wait_for(startup, "startup pane"):
+        sys.exit("the startup pane never showed")
     shot("startup")
     tap_pred(id_is("buttonNext"), "startup Next")
 
-    # Pane 2 — project name
-    type_into("fieldProjectName", "Demo Project")
+    type_into("fieldProjectName", PROJECT)
     shot("project_name")
-    tap_pred(id_is("buttonNext"), "projname Next")
+    tap_pred(id_is("buttonNext"), "project name Next")
 
-    # Pane 3 — project setup (URLs + action + Options entry)
     type_into("fieldWebsiteURLs", SITE_URL)
     shot("project_setup")
 
-    # Options menu + every tab
     tap_pred(id_is("buttonOptions"), "Set options")
+
+    def menu(ns):
+        return tab_nodes(ns) and not has(ns, id_is("buttonOptions"))
+
+    if not wait_for(menu, "options menu"):
+        sys.exit("the options menu never showed")
     shot("options_menu")
     for title in tab_buttons():
-        scroll_to_text(title)
-        tap_pred(text_is(title), f"tab {title}")
+        full_screen = open_tab(title)
         shot(f"options_{slug(title)}")
-        if not tab_button_present(title):
-            back()  # phone: tab -> menu. A tablet never left the menu.
+        if full_screen:
+            back()
             settle(0.5)
-    back()  # menu -> project setup
+    back()
     settle(1)
 
-    # Pane 4/5 — start the crawl, capture progress then finished
     if not present(id_is("buttonNext")):
-        type_into("fieldWebsiteURLs", SITE_URL)  # in case field lost focus
+        type_into("fieldWebsiteURLs", SITE_URL)
     tap_pred(id_is("buttonNext"), "Start mirror")
-    settle(2)
+    if not wait_for_pane("buttonStop", timeout=30):
+        sys.exit("the progress pane never showed")
+    settle(2.5)  # the first frame of the pane has no counters yet
+    if not wait_for_pane("buttonStop", timeout=0):
+        sys.exit("the crawl ended before the progress shot")
     shot("mirror_progress")
-    if not wait_for(
-        lambda n: n["id"].endswith(":id/buttonNewProject")
-        or n["id"].endswith(":id/buttonBrowse"),
-        "mirror finished",
-    ):
+    finished = id_is("buttonNewProject")
+    if not wait_for(lambda ns: has(ns, finished), "mirror finished"):
         sys.exit("the mirror never finished")
     shot("mirror_finished")
-    if shot_bytes("mirror_progress") == shot_bytes("mirror_finished"):
-        sys.exit(
-            "progress and finished shots are identical: the crawl came from a cache"
-        )
-
+    check_mirror()
+    check_manifest()
     print("done.")
 
 
