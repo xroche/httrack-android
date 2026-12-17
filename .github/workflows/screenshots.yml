@@ -1,0 +1,127 @@
+# Documentation screenshots: walk the app on an emulator and capture every screen.
+# It runs by hand and does not gate the build.
+name: screenshots
+
+on:
+  # workflow_dispatch needs this file on the default branch, so a push runs it before that.
+  push:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'tools/screenshots/**'
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 'engine commit or branch to build against (default: the pinned submodule)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: ghcr.io/xroche/httrack-android-build:latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash                      # the container's default is sh, which has no pipefail
+    outputs:
+      engine: ${{ steps.engine.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive          # MUST be recursive, because coucal is nested in httrack
+      # The container runs as root over a tree the runner owns, so git refuses each nested repo.
+      - run: git config --global --add safe.directory '*'
+      # The version-bump ceremony shoots the new engine before the pin moves.
+      - name: Check out the engine to shoot
+        if: inputs.engine != ''
+        env:
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          set -euo pipefail
+          cd app/src/main/jni/httrack
+          git fetch origin -- "$ENGINE"
+          git checkout --detach FETCH_HEAD
+          git submodule update --init --recursive
+      - name: Name the engine
+        id: engine
+        run: |
+          set -euo pipefail
+          sha=$(git -C app/src/main/jni/httrack rev-parse HEAD)
+          version=$(grep -h 'define HTTRACK_VERSIONID' app/src/main/jni/httrack/src/htsglobal.h)
+          echo "engine $sha $version"
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+      - run: tools/ci/vendor-libiconv.sh
+      - run: tools/ci/fetch-openssl-statics.sh
+      - run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  capture:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The published set is 1440x3120 at 560 dpi, a Pixel 6 Pro panel.
+      - name: Create the emulator
+        run: |
+          set -euo pipefail
+          # Pinned, so avdmanager, the edit below and the emulator read one folder.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --licenses >/dev/null || true
+          "$sdk/sdkmanager" emulator platform-tools "$IMAGE" >/dev/null
+          echo no | "$sdk/avdmanager" create avd -n shots -k "$IMAGE" -d pixel_6_pro
+          ini="$ANDROID_AVD_HOME/shots.avd/config.ini"
+          for kv in hw.lcd.width=1440 hw.lcd.height=3120 hw.lcd.density=560 \
+            hw.keyboard=no hw.ramSize=3072; do
+            sed -i "/^${kv%%=*}[[:space:]]*=/d" "$ini"
+            echo "$kv" >>"$ini"
+          done
+      - name: Boot the emulator
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio \
+            -no-boot-anim -gpu swiftshader_indirect -no-snapshot -writable-system \
+            >emulator.log 2>&1 &
+      - name: Capture
+        env:
+          ENGINE: ${{ needs.build.outputs.engine }}
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 25m bash tools/screenshots/capture.sh apk/app-debug.apk shots
+          echo "engine=$ENGINE" >>shots/BUILD.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: error
+      # A failed walk leaves a short or shifted set, so it must not carry the real name.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-partial
+          path: |
+            shots
+            emulator.log
+          if-no-files-found: ignore
