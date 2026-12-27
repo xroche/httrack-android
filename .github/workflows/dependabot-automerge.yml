@@ -2,13 +2,11 @@
 # never run, such as actions/download-artifact, merges unexercised.
 name: Dependabot auto-merge
 
-# pull_request_target, because a dependabot pull_request gets a read-only token.
-# Nothing from the PR is checked out or run, so the writable token stays safe.
-on: pull_request_target
+# Uses pull_request, because public repos now block pull_request_target by default.
+# A Dependabot pull_request run still gets the write token the permissions block asks for.
+on: pull_request
 
 concurrency:
-  # On pull_request_target github.ref is the base branch, so keying on it puts every PR in one
-  # group. Any later PR event, human ones included, then cancels an in-flight arming run.
   group: dependabot-automerge-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
