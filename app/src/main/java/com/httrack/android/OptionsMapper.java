@@ -1117,7 +1117,8 @@ public class OptionsMapper {
     final Map<String, String> file = ProfileFormat.toFile(valuesOf(map));
     final StringBuilder text = new StringBuilder();
     for (final Map.Entry<String, String> line : file.entrySet()) {
-      if (line.getValue() != null) {
+      // The URLs go on the command line, and the engine refuses a line over 31999 bytes.
+      if (line.getValue() != null && !"CurrentUrl".equals(line.getKey())) {
         text.append(line.getKey()).append('=')
             .append(profileEncode(line.getValue())).append('\n');
       }

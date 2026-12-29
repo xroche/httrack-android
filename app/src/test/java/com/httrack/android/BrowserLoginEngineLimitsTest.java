@@ -43,9 +43,9 @@ public class BrowserLoginEngineLimitsTest {
     return value;
   }
 
-  /** The value the engine gives macro NAME in htsbauth.h, where it owns every cookie cap. */
+  /** The value the engine gives macro NAME in htsinternal.h, where it owns every cookie cap. */
   private static int macro(final String name) throws IOException {
-    return only(source("htsbauth.h"), name + " (\\d+)");
+    return only(source("htsinternal.h"), name + " (\\d+)");
   }
 
   /** A buffer of SIZE bytes holds SIZE-1, because cookie_load_field refuses len >= dst_size. */
@@ -62,7 +62,7 @@ public class BrowserLoginEngineLimitsTest {
    */
   @Test
   public void thePairLimitIsTheEnginesOwnConstant() throws IOException {
-    assertEquals(only(source("htsbauth.h"), "COOKIE_MAX_PAIR (\\d+)"),
+    assertEquals(macro("COOKIE_MAX_PAIR"),
         BrowserLoginCookies.MAX_PAIR);
     // The guard really is joint: the value is measured against what the name leaves.
     final String guard = source("htsbauth.c");
@@ -122,9 +122,13 @@ public class BrowserLoginEngineLimitsTest {
         source("httrack-library.h").contains(
             "HTSEXT_API hts_boolean hts_bundle_from_paste_hosts_checked("));
     final String paste = source("htsbundle.c");
-    final String body = TestSources.balancedBlock(paste,
+    final String export = TestSources.balancedBlock(paste,
         TestSources.indexOf(paste,
             "HTSEXT_API hts_boolean hts_bundle_from_paste_hosts_checked("));
+    assertTrue(export, export.contains("return paste_write(&args, PASTE_FLAGS_OLD, result, NULL);"));
+    // The last match skips the forward declaration.
+    final String body = TestSources.balancedBlock(paste,
+        paste.lastIndexOf("static hts_boolean paste_write("));
     // Failing has to be the guard's whole statement, or a bundle the read-back rejected still
     // reaches the folder.
     final int read = TestSources.indexOf(body, "!bundle_load_src(");
