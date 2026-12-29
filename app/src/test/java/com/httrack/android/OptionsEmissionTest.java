@@ -75,6 +75,20 @@ public class OptionsEmissionTest {
     assertEquals(list("--warc"), named.commandline(new String[] { "--warc" }));
   }
 
+  /* The engine refuses a whole profile with a line over 31999 bytes. */
+  @Test
+  public void manyStartUrlsStillGiveTheEngineAProfileItReads() throws IOException {
+    final StringBuilder urls = new StringBuilder();
+    for (int i = 0; urls.length() <= 32000; i++) {
+      urls.append("http://example.com/page").append(i).append('\n');
+    }
+    final OptionsMapper many = mapper(R.id.fieldWebsiteURLs, urls.toString());
+    for (final String line : lines(many)) {
+      assertTrue(line.substring(0, Math.min(line.length(), 40)), line.length() <= 31999);
+    }
+    assertTrue(many.commandline(ENGINE).contains("http://example.com/page0"));
+  }
+
   private static List<String> lines(final OptionsMapper mapper) {
     return Arrays.asList(mapper.crawlProfileText().split("\n", -1));
   }
