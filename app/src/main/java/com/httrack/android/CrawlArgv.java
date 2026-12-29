@@ -14,6 +14,9 @@ final class CrawlArgv {
   /** The mirror directory rides -O1 and is a local path, so its text is never a credential. */
   private static final String TARGET_OPTION = "-O1";
 
+  /** The proxy address has no path, so a '/' before its last '@' is still in the password. */
+  private static final String PROXY_OPTION = "-P";
+
   private CrawlArgv() {
   }
 
@@ -69,8 +72,10 @@ final class CrawlArgv {
   private static String redactedWord(final String previous, final String word) {
     if (HEADER_OPTION.equals(previous)) {
       return "***";
-    } else if (TARGET_OPTION.equals(previous) || word.startsWith("-")) {
+    } else if (TARGET_OPTION.equals(previous) || word.matches("-@[^@]*")) {
       return word;
+    } else if (PROXY_OPTION.equals(previous)) {
+      return word.replaceAll("^([a-z0-9]+://)?.*@", "$1***@");
     }
     // Up to the LAST '@' of each run, because the engine reads that one as the end of the
     // userinfo and a password may itself contain '@'.

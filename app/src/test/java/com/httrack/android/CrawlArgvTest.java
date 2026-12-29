@@ -63,6 +63,10 @@ public class CrawlArgvTest {
     assertRedacted("http://***@x/?u=http://***@y", "http://a:b@x/?u=http://c:d@y");
     assertRedacted("-P socks5://***@proxy.lan:1080", "-P", "socks5://user:pw@proxy.lan:1080");
     assertRedacted("-P connect://***@proxy.lan:8080", "-P", "connect://user:pw@proxy.lan:8080");
+    // A proxy value or a scan rule may start with '-' and still carry a password.
+    assertRedacted("-P ***@proxy.lan:8080", "-P", "-bob:pw@proxy.lan:8080");
+    assertRedacted("-P socks5://***@proxy.lan:1080", "-P", "socks5://bob:p/w@proxy.lan:1080");
+    assertRedacted("***@example.com/*", "-bob:pw@example.com/*");
     assertRedacted("-%X ***", "-%X", "Authorization: Bearer eyJsecret");
   }
 
@@ -75,6 +79,7 @@ public class CrawlArgvTest {
     // An '@' in the mirror path is not userinfo, and -O1 says the next argument is that path.
     assertRedacted("-O1 /sdcard/HTTrack/a@b", "-O1", "/sdcard/HTTrack/a@b");
     assertRedacted("http://[2001:db8::1]:8080/", "http://[2001:db8::1]:8080/");
+    assertRedacted("-@i6 -F -me", "-@i6", "-F", "-me");
   }
 
   /** Over-redaction is the safe direction, so record where it costs log detail. */
