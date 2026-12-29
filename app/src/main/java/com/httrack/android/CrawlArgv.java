@@ -14,6 +14,9 @@ final class CrawlArgv {
   /** The mirror directory rides -O1 and is a local path, so its text is never a credential. */
   private static final String TARGET_OPTION = "-O1";
 
+  /** The engine takes a -P value that starts with '-', so that value is not an option. */
+  private static final String PROXY_OPTION = "-P";
+
   private CrawlArgv() {
   }
 
@@ -69,7 +72,8 @@ final class CrawlArgv {
   private static String redactedWord(final String previous, final String word) {
     if (HEADER_OPTION.equals(previous)) {
       return "***";
-    } else if (TARGET_OPTION.equals(previous) || word.startsWith("-")) {
+    } else if (TARGET_OPTION.equals(previous)
+        || (word.startsWith("-") && !PROXY_OPTION.equals(previous))) {
       return word;
     }
     // Up to the LAST '@' of each run, because the engine reads that one as the end of the
